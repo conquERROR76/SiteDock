@@ -4,18 +4,21 @@
 
 <br />
 
-# SiteDock
+# SiteDock.
 
 **Windows & Android için Tarayıcı Seçimli PWA / WebApp Yöneticisi**
+*Browser-Selectable PWA & WebApp Manager for Windows & Android*
 
 Herhangi bir web sitesini, seçtiğiniz tarayıcı motoruyla çalışan bağımsız bir masaüstü veya mobil uygulamaya dönüştürün.
 
-[![Release](https://img.shields.io/github/v/release/conquERROR76/SiteDock?style=for-the-badge&color=3b82f6)](https://github.com/conquERROR76/SiteDock/releases)
-[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Android-6366f1?style=for-the-badge)](#indirme--kurulum)
-[![Built With](https://img.shields.io/badge/Rust%20%2B%20Tauri%20v2-0f172a?style=for-the-badge&logo=rust&logoColor=white)](#mimari)
-[![License](https://img.shields.io/badge/License-MIT-22c55e?style=for-the-badge)](LICENSE)
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=111827)](https://buymeacoffee.com/bykyo)
-[![Öneri / Geri Bildirim](https://img.shields.io/badge/Öneri%20%2F%20Geri%20Bildirim-GitHub%20Issues-1e293b?style=for-the-badge&logo=github)](https://github.com/conquERROR76/SiteDock/issues)
+[![Release](https://img.shields.io/github/v/release/conquERROR76/SiteDock?style=for-the-badge&color=ffdd00&labelColor=0d0d0f)](https://github.com/conquERROR76/SiteDock/releases)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Android-18181d?style=for-the-badge&labelColor=0d0d0f)](https://github.com/conquERROR76/SiteDock/releases)
+[![Languages](https://img.shields.io/badge/Language-TR%20%7C%20EN-ffdd00?style=for-the-badge&labelColor=0d0d0f)](#özellikler)
+[![Built With](https://img.shields.io/badge/Rust%20%2B%20Tauri%20v2-18181d?style=for-the-badge&logo=rust&logoColor=ffdd00&labelColor=0d0d0f)](#mimari)
+[![License](https://img.shields.io/badge/License-MIT-18181d?style=for-the-badge&labelColor=0d0d0f)](LICENSE)
+
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=0d0d0f)](https://buymeacoffee.com/bykyo)
+[![Öneri / Geri Bildirim](https://img.shields.io/badge/Öneri%20%2F%20Feedback-GitHub%20Issues-18181d?style=for-the-badge&logo=github&logoColor=f5f5f7&labelColor=0d0d0f)](https://github.com/conquERROR76/SiteDock/issues)
 
 [İndirme & Kurulum](#indirme--kurulum) · [Özellikler](#özellikler) · [Ekran Görüntüleri](#ekran-görüntüleri) · [Mimari](#mimari) · [Kaynak Koddan Derleme](#kaynak-koddan-derleme)
 
@@ -30,7 +33,8 @@ Linux dağıtımlarındaki *Web Apps Manager* yaklaşımını **Windows** ve **A
 - **İstediğiniz tarayıcıyı seçin:** Bir uygulamayı Chrome'da, diğerini Edge, Brave, Vivaldi, Opera, Zen Browser veya Helium'da açın.
 - **Otomatik en yüksek kaliteli ikon:** Sitenin `manifest.json`, `apple-touch-icon`, yüksek çözünürlüklü `favicon` veya OpenGraph görsellerini tarar; Windows için otomatik çoklu çözünürlüklü `.ico` (16/32/48/64/256 px), Android için yüksek çözünürlüklü PNG üretir.
 - **İzole profil desteği:** İş ve kişisel hesaplarınızı ayırmak için uygulama başına ayrı `--user-data-dir` profili oluşturun.
-- **Tek merkezden yönetim:** Oluşturduğunuz tüm WebApp'leri arayın, düzenleyin, kısayollarını güncelleyin veya tek tıkla kaldırın.
+- **Çift Dil (TR / EN):** Varsayılan olarak Türkçe açılır; tek tıkla eksiksiz İngilizce arayüze geçebilirsiniz.
+- **bykyo Tasarım Dili:** `#0D0D0F` koyu zemin, `#F5F5F7` kırık beyaz ve `#FFDD00` vurgu sarısı ile yüksek kontrastlı, göz yormayan arayüz.
 
 ---
 
@@ -65,6 +69,7 @@ Linux dağıtımlarındaki *Web Apps Manager* yaklaşımını **Windows** ve **A
 | İzole tarayıcı profili (`--user-data-dir`) | ✅ | — |
 | Masaüstü & Başlat Menüsü kısayolu (`.lnk` + `.ico`) | ✅ | — |
 | Ana Ekrana Kısayol Sabitleme (`ShortcutManagerCompat`) | — | ✅ |
+| Çift Dil Desteği (Türkçe / English) | ✅ | ✅ |
 | Hafif & Hızlı Rust çekirdeği | ✅ | ✅ |
 
 ---
@@ -99,7 +104,7 @@ SiteDock/
 │   ├── src/lib.rs             # Tauri komutları ve uygulama yaşam döngüsü
 │   ├── src/android_bridge.rs  # Rust -> Kotlin Android eklenti köprüsü
 │   └── gen/android/.../SiteDockPlugin.kt  # Yerel Android tarayıcı listesi & ana ekran kısayol eklentisi
-└── src/                       # Duyarlı TypeScript + Vite arayüzü (Masaüstü & Mobil)
+└── src/                       # Duyarlı TypeScript + Vite arayüzü (bykyo teması + TR/EN i18n)
 ```
 
 ---
@@ -141,4 +146,4 @@ cargo test -p sitedock-core
 
 ## Lisans
 
-Bu proje [MIT Lisansı](LICENSE) ile lisanslanmıştır.
+Bu proje [MIT Lisansı](LICENSE) ile lisanslanmıştır. — **bykyo.**

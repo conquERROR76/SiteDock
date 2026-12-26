@@ -10,12 +10,14 @@ import {
   pinAndroidShortcut,
   saveApp,
 } from "./api";
+import { getMessages, loadSavedLang, saveLang, type Lang } from "./i18n";
+import type { BrowserInfo, PlatformInfo, WebApp } from "./types";
 
 const BUY_ME_A_COFFEE_URL = "https://buymeacoffee.com/bykyo";
 const GITHUB_ISSUES_URL = "https://github.com/conquERROR76/SiteDock/issues";
-import type { BrowserInfo, PlatformInfo, WebApp } from "./types";
 
 interface UIState {
+  lang: Lang;
   platform: PlatformInfo | null;
   browsers: BrowserInfo[];
   apps: WebApp[];
@@ -36,7 +38,10 @@ interface UIState {
   toast: { text: string; isError: boolean } | null;
 }
 
+const initialLang = loadSavedLang();
+
 const state: UIState = {
+  lang: initialLang,
   platform: null,
   browsers: [],
   apps: [],
@@ -48,7 +53,7 @@ const state: UIState = {
   formName: "",
   formBrowserId: "",
   formIconDataUrl: null,
-  formIconInfo: "URL girip 'İkonu Çek' butonuna basın veya özel görsel seçin.",
+  formIconInfo: getMessages(initialLang).defaultIconHint,
   formIsolated: false,
   formDesktopShortcut: true,
   formStartMenuShortcut: true,
@@ -58,6 +63,18 @@ const state: UIState = {
 };
 
 let toastTimer: number | null = null;
+
+function t() {
+  return getMessages(state.lang);
+}
+
+function setLang(lang: Lang) {
+  if (state.lang === lang) return;
+  state.lang = lang;
+  saveLang(lang);
+  document.documentElement.lang = lang;
+  render();
+}
 
 function showToast(text: string, isError = false) {
   state.toast = { text, isError };
@@ -81,13 +98,14 @@ function escapeHtml(input: string): string {
 }
 
 function openCreateModal() {
+  const m = t();
   state.modalOpen = true;
   state.editingId = null;
   state.formUrl = "";
   state.formName = "";
   state.formBrowserId = state.browsers[0]?.id ?? "";
   state.formIconDataUrl = null;
-  state.formIconInfo = "URL girip 'İkonu Çek' butonuna basın veya özel görsel seçin.";
+  state.formIconInfo = m.defaultIconHint;
   state.formIsolated = false;
   state.formDesktopShortcut = state.platform?.supportsDesktopShortcuts ?? false;
   state.formStartMenuShortcut = state.platform?.supportsStartMenuShortcuts ?? false;
@@ -95,15 +113,14 @@ function openCreateModal() {
 }
 
 function openEditModal(app: WebApp) {
+  const m = t();
   state.modalOpen = true;
   state.editingId = app.id;
   state.formUrl = app.url;
   state.formName = app.name;
   state.formBrowserId = app.browserId || state.browsers[0]?.id || "";
   state.formIconDataUrl = app.iconDataUrl;
-  state.formIconInfo = app.iconDataUrl
-    ? "Mevcut ikon yüklü. Yeniden çekebilir veya değiştirebilirsiniz."
-    : "Henüz ikon seçilmedi.";
+  state.formIconInfo = app.iconDataUrl ? m.existingIconHint : m.noExistingIconHint;
   state.formIsolated = app.isolatedProfile;
   state.formDesktopShortcut = app.createDesktopShortcut;
   state.formStartMenuShortcut = app.createStartMenuShortcut;
@@ -116,9 +133,10 @@ function closeModal() {
 }
 
 async function handleFetchMeta() {
+  const m = t();
   const url = state.formUrl.trim();
   if (!url) {
-    showToast("Önce bir site adresi (URL) girin.", true);
+    showToast(m.toastEnterUrlFirst, true);
     return;
   }
   state.fetchingMeta = true;
@@ -135,13 +153,13 @@ async function handleFetchMeta() {
         meta.iconWidth && meta.iconHeight
           ? `${meta.iconWidth}×${meta.iconHeight}px`
           : "PNG";
-      state.formIconInfo = `Otomatik çekildi (${dims})`;
+      state.formIconInfo = m.autoFetchedIcon(dims);
     } else {
-      state.formIconInfo = "Siteden ikon bulunamadı; isterseniz kendiniz seçebilirsiniz.";
+      state.formIconInfo = m.iconNotFoundHint;
     }
-    showToast("Site bilgileri ve ikon çekildi.");
+    showToast(m.toastMetaFetched);
   } catch (err) {
-    showToast(`İkon çekilemedi: ${String(err)}`, true);
+    showToast(m.toastMetaFetchFailed(String(err)), true);
   } finally {
     state.fetchingMeta = false;
     render();
@@ -149,20 +167,21 @@ async function handleFetchMeta() {
 }
 
 async function handleSave() {
+  const m = t();
   const name = state.formName.trim();
   const url = state.formUrl.trim();
   const browser = state.browsers.find((b) => b.id === state.formBrowserId);
 
   if (!url) {
-    showToast("Site adresi zorunludur.", true);
+    showToast(m.toastUrlRequired, true);
     return;
   }
   if (!name) {
-    showToast("Uygulama adı zorunludur.", true);
+    showToast(m.toastNameRequired, true);
     return;
   }
   if (!browser) {
-    showToast("Lütfen bir tarayıcı seçin.", true);
+    showToast(m.toastBrowserRequired, true);
     return;
   }
 
@@ -184,13 +203,9 @@ async function handleSave() {
     });
     state.apps = await listApps();
     state.modalOpen = false;
-    showToast(
-      state.editingId
-        ? `"${saved.name}" güncellendi.`
-        : `"${saved.name}" oluşturuldu.`
-    );
+    showToast(state.editingId ? m.toastUpdated(saved.name) : m.toastCreated(saved.name));
   } catch (err) {
-    showToast(`Kaydedilemedi: ${String(err)}`, true);
+    showToast(m.toastSaveFailed(String(err)), true);
   } finally {
     state.saving = false;
     render();
@@ -198,47 +213,46 @@ async function handleSave() {
 }
 
 async function handleLaunch(app: WebApp) {
+  const m = t();
   try {
     await launchApp(app.id);
-    showToast(`${app.name} (${app.browserName}) açılıyor...`);
+    showToast(m.toastLaunching(app.name, app.browserName));
   } catch (err) {
-    showToast(`Başlatılamadı: ${String(err)}`, true);
+    showToast(m.toastLaunchFailed(String(err)), true);
   }
 }
 
 async function handlePinAndroid(app: WebApp) {
+  const m = t();
   try {
     const ok = await pinAndroidShortcut(app.id);
-    showToast(
-      ok
-        ? `"${app.name}" için ana ekran kısayolu istendi.`
-        : "Başlatıcınız sabitlenmiş kısayolları desteklemiyor.",
-      !ok
-    );
+    showToast(ok ? m.toastPinRequested(app.name) : m.toastPinUnsupported, !ok);
   } catch (err) {
-    showToast(`Sabitlenemedi: ${String(err)}`, true);
+    showToast(m.toastPinFailed(String(err)), true);
   }
 }
 
 async function handleDelete(app: WebApp) {
-  if (!window.confirm(`"${app.name}" uygulamasını ve kısayollarını kaldırmak istiyor musunuz?`)) {
+  const m = t();
+  if (!window.confirm(m.confirmDelete(app.name))) {
     return;
   }
   try {
     await deleteApp(app.id);
     state.apps = await listApps();
-    showToast(`"${app.name}" kaldırıldı.`);
+    showToast(m.toastDeleted(app.name));
   } catch (err) {
-    showToast(`Silinemedi: ${String(err)}`, true);
+    showToast(m.toastDeleteFailed(String(err)), true);
   }
 }
 
 function handleCustomIconUpload(file: File) {
+  const m = t();
   const reader = new FileReader();
   reader.onload = () => {
     if (typeof reader.result === "string") {
       state.formIconDataUrl = reader.result;
-      state.formIconInfo = `Özel ikon seçildi: ${file.name}`;
+      state.formIconInfo = m.customIconSelected(file.name);
       render();
     }
   };
@@ -249,6 +263,7 @@ function render() {
   const root = document.getElementById("app");
   if (!root) return;
 
+  const m = t();
   const q = state.search.trim().toLowerCase();
   const filtered = state.apps.filter(
     (a) =>
@@ -260,7 +275,7 @@ function render() {
 
   const platformLabel = state.platform
     ? state.platform.isMobile
-      ? `Android`
+      ? "Android"
       : state.platform.os.toUpperCase()
     : "...";
 
@@ -268,45 +283,47 @@ function render() {
     <div class="shell">
       <header class="topbar">
         <div class="brand">
-          <div class="brand-mark">SD</div>
+          <div class="brand-mark">sd<span class="dot">.</span></div>
           <div>
-            <h1>SiteDock</h1>
-            <div class="brand-sub">Tarayıcı Seçimli WebApp Yöneticisi</div>
+            <h1>SiteDock<span class="dot">.</span></h1>
+            <div class="brand-sub">${escapeHtml(m.brandSub)}</div>
           </div>
         </div>
         <div class="topbar-actions">
+          <div class="lang-switch" role="group" aria-label="Language">
+            <button id="btn-lang-tr" class="lang-btn ${state.lang === "tr" ? "active" : ""}" type="button">TR</button>
+            <button id="btn-lang-en" class="lang-btn ${state.lang === "en" ? "active" : ""}" type="button">EN</button>
+          </div>
           <input
             id="search-input"
             class="search-input"
             type="search"
-            placeholder="Uygulama veya tarayıcı ara..."
+            placeholder="${escapeHtml(m.searchPlaceholder)}"
             value="${escapeHtml(state.search)}"
           />
-          <button id="btn-new" class="btn btn-primary">+ Yeni WebApp</button>
+          <button id="btn-new" class="btn btn-primary">${escapeHtml(m.newWebApp)}</button>
         </div>
       </header>
 
       <div class="status-bar">
-        <div>
+        <div class="status-left">
           <span class="pill">${escapeHtml(platformLabel)}</span>
-          <span style="margin-left: 8px;">${state.browsers.length} tarayıcı algılandı · ${state.apps.length} uygulama</span>
+          <span>${escapeHtml(m.browsersAndApps(state.browsers.length, state.apps.length))}</span>
         </div>
-        <button id="btn-refresh" class="btn btn-ghost btn-sm">Tarayıcıları Yenile</button>
+        <button id="btn-refresh" class="btn btn-ghost btn-sm">${escapeHtml(m.refreshBrowsers)}</button>
       </div>
 
       ${
         state.loading
-          ? `<div class="empty-state"><p>Yükleniyor...</p></div>`
+          ? `<div class="empty-state"><p>${escapeHtml(m.loading)}</p></div>`
           : filtered.length === 0
             ? `
               <div class="empty-state">
-                <h2>${state.apps.length === 0 ? "Henüz WebApp eklenmedi" : "Aramayla eşleşen uygulama yok"}</h2>
-                <p>
-                  Herhangi bir web sitesini seçtiğiniz tarayıcıyla açılan bağımsız bir uygulamaya dönüştürmek için yeni bir WebApp oluşturun.
-                </p>
+                <h2>${escapeHtml(state.apps.length === 0 ? m.emptyTitle : m.noSearchMatchTitle)}</h2>
+                <p>${escapeHtml(m.emptyDescription)}</p>
                 ${
                   state.apps.length === 0
-                    ? `<button id="btn-empty-new" class="btn btn-primary">+ İlk WebApp'i Oluştur</button>`
+                    ? `<button id="btn-empty-new" class="btn btn-primary">${escapeHtml(m.createFirstWebApp)}</button>`
                     : ""
                 }
               </div>
@@ -332,21 +349,21 @@ function render() {
                     </div>
 
                     <div class="card-badges">
-                      <span class="badge">${escapeHtml(app.browserName)}</span>
-                      ${app.isolatedProfile ? `<span class="badge">İzole Profil</span>` : ""}
-                      ${app.desktopShortcutPath ? `<span class="badge">Masaüstü</span>` : ""}
-                      ${app.startMenuShortcutPath ? `<span class="badge">Başlat Menüsü</span>` : ""}
+                      <span class="badge badge-browser">${escapeHtml(app.browserName)}</span>
+                      ${app.isolatedProfile ? `<span class="badge">${escapeHtml(m.badgeIsolated)}</span>` : ""}
+                      ${app.desktopShortcutPath ? `<span class="badge">${escapeHtml(m.badgeDesktop)}</span>` : ""}
+                      ${app.startMenuShortcutPath ? `<span class="badge">${escapeHtml(m.badgeStartMenu)}</span>` : ""}
                     </div>
 
                     <div class="card-actions">
-                      <button class="btn btn-primary btn-sm" data-action="launch" data-id="${escapeHtml(app.id)}">Aç</button>
+                      <button class="btn btn-primary btn-sm" data-action="launch" data-id="${escapeHtml(app.id)}">${escapeHtml(m.btnOpen)}</button>
                       ${
                         state.platform?.supportsHomeScreenPin
-                          ? `<button class="btn btn-ghost btn-sm" data-action="pin" data-id="${escapeHtml(app.id)}">Ana Ekrana Ekle</button>`
+                          ? `<button class="btn btn-ghost btn-sm" data-action="pin" data-id="${escapeHtml(app.id)}">${escapeHtml(m.btnPinHome)}</button>`
                           : ""
                       }
-                      <button class="btn btn-ghost btn-sm" data-action="edit" data-id="${escapeHtml(app.id)}">Düzenle</button>
-                      <button class="btn btn-danger btn-sm" data-action="delete" data-id="${escapeHtml(app.id)}">Sil</button>
+                      <button class="btn btn-ghost btn-sm" data-action="edit" data-id="${escapeHtml(app.id)}">${escapeHtml(m.btnEdit)}</button>
+                      <button class="btn btn-danger btn-sm" data-action="delete" data-id="${escapeHtml(app.id)}">${escapeHtml(m.btnDelete)}</button>
                     </div>
                   </article>
                 `
@@ -357,15 +374,15 @@ function render() {
       }
 
       <footer class="app-footer">
-        <span class="footer-version">SiteDock v0.1.0</span>
+        <span class="footer-version">SiteDock v0.1.0 · <span class="bykyo-tag">bykyo<span class="dot">.</span></span></span>
         <div class="footer-links">
           <button id="btn-github-issues" class="btn btn-footer-gh btn-sm" type="button">
             <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
-            <span>Öneri / Geri Bildirim</span>
+            <span>${escapeHtml(m.footerFeedback)}</span>
           </button>
           <button id="btn-buy-coffee" class="btn btn-coffee btn-sm" type="button">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
-            <span>Buy Me a Coffee</span>
+            <span>${escapeHtml(m.footerCoffee)}</span>
           </button>
         </div>
       </footer>
@@ -377,43 +394,43 @@ function render() {
       <div class="modal-backdrop" id="modal-backdrop">
         <div class="modal" role="dialog" aria-modal="true">
           <div class="modal-header">
-            <h2>${state.editingId ? "WebApp Düzenle" : "Yeni WebApp Oluştur"}</h2>
+            <h2>${escapeHtml(state.editingId ? m.modalEditTitle : m.modalCreateTitle)}</h2>
             <button id="btn-close-modal" class="btn btn-ghost btn-sm">✕</button>
           </div>
 
           <div class="field">
-            <label for="f-url">1. Site Adresi (URL)</label>
+            <label for="f-url">${escapeHtml(m.fieldUrlLabel)}</label>
             <div class="input-row">
               <input
                 id="f-url"
                 class="input"
                 type="url"
-                placeholder="https://youtube.com"
+                placeholder="${escapeHtml(m.fieldUrlPlaceholder)}"
                 value="${escapeHtml(state.formUrl)}"
               />
               <button id="btn-fetch-meta" class="btn btn-ghost" ${state.fetchingMeta ? "disabled" : ""}>
-                ${state.fetchingMeta ? "Çekiliyor..." : "İkonu Çek"}
+                ${escapeHtml(state.fetchingMeta ? m.btnFetchingIcon : m.btnFetchIcon)}
               </button>
             </div>
           </div>
 
           <div class="field">
-            <label for="f-name">2. Uygulama Adı</label>
+            <label for="f-name">${escapeHtml(m.fieldNameLabel)}</label>
             <input
               id="f-name"
               class="input"
               type="text"
-              placeholder="Örn. YouTube, WhatsApp Web"
+              placeholder="${escapeHtml(m.fieldNamePlaceholder)}"
               value="${escapeHtml(state.formName)}"
             />
           </div>
 
           <div class="field">
-            <label for="f-browser">3. Açılacak Tarayıcı</label>
+            <label for="f-browser">${escapeHtml(m.fieldBrowserLabel)}</label>
             <select id="f-browser" class="select">
               ${
                 state.browsers.length === 0
-                  ? `<option value="">Tarayıcı bulunamadı</option>`
+                  ? `<option value="">${escapeHtml(m.noBrowserOption)}</option>`
                   : state.browsers
                       .map(
                         (b) =>
@@ -427,20 +444,20 @@ function render() {
           </div>
 
           <div class="field">
-            <label>Uygulama İkonu</label>
+            <label>${escapeHtml(m.fieldIconLabel)}</label>
             <div class="icon-preview-row">
               <div class="icon-preview-box">
                 ${
                   state.formIconDataUrl
-                    ? `<img src="${escapeHtml(state.formIconDataUrl)}" alt="İkon önizleme" />`
-                    : `<span style="color:#64748b;font-size:12px;">Yok</span>`
+                    ? `<img src="${escapeHtml(state.formIconDataUrl)}" alt="Icon" />`
+                    : `<span style="color:#71717a;font-size:12px;">${escapeHtml(m.noIcon)}</span>`
                 }
               </div>
               <div class="icon-preview-actions">
                 <span class="hint">${escapeHtml(state.formIconInfo)}</span>
                 <div>
                   <label class="btn btn-ghost btn-sm" style="display:inline-flex;cursor:pointer;">
-                    Özel İkon Seç
+                    ${escapeHtml(m.btnSelectCustomIcon)}
                     <input id="f-icon-file" type="file" accept="image/*" style="display:none;" />
                   </label>
                 </div>
@@ -454,29 +471,27 @@ function render() {
             <div class="checks">
               <label class="check-row">
                 <input id="f-desktop" type="checkbox" ${state.formDesktopShortcut ? "checked" : ""} />
-                <span>Masaüstü kısayolu (.lnk) oluştur</span>
+                <span>${escapeHtml(m.checkDesktopShortcut)}</span>
               </label>
               <label class="check-row">
                 <input id="f-start" type="checkbox" ${state.formStartMenuShortcut ? "checked" : ""} />
-                <span>Başlat Menüsü kısayolu oluştur</span>
+                <span>${escapeHtml(m.checkStartMenuShortcut)}</span>
               </label>
               <label class="check-row">
                 <input id="f-isolated" type="checkbox" ${state.formIsolated ? "checked" : ""} />
-                <span>İzole tarayıcı profili kullan (ayrı oturum / çerezler)</span>
+                <span>${escapeHtml(m.checkIsolatedProfile)}</span>
               </label>
             </div>
           `
               : `
-            <div class="hint">
-              Kaydettikten sonra kart üzerindeki <strong>Ana Ekrana Ekle</strong> butonuyla Android ana ekranına kısayol sabitleyebilirsiniz.
-            </div>
+            <div class="hint">${m.androidPinHint}</div>
           `
           }
 
           <div class="modal-footer">
-            <button id="btn-cancel" class="btn btn-ghost">İptal</button>
+            <button id="btn-cancel" class="btn btn-ghost">${escapeHtml(m.btnCancel)}</button>
             <button id="btn-save" class="btn btn-primary" ${state.saving ? "disabled" : ""}>
-              ${state.saving ? "Kaydediliyor..." : state.editingId ? "Güncelle" : "Oluştur"}
+              ${escapeHtml(state.saving ? m.btnSaving : state.editingId ? m.btnUpdate : m.btnCreate)}
             </button>
           </div>
         </div>
@@ -496,6 +511,11 @@ function render() {
 }
 
 function bindEvents() {
+  const m = t();
+
+  document.getElementById("btn-lang-tr")?.addEventListener("click", () => setLang("tr"));
+  document.getElementById("btn-lang-en")?.addEventListener("click", () => setLang("en"));
+
   const searchInput = document.getElementById("search-input") as HTMLInputElement | null;
   searchInput?.addEventListener("input", (e) => {
     state.search = (e.target as HTMLInputElement).value;
@@ -512,9 +532,9 @@ function bindEvents() {
   document.getElementById("btn-refresh")?.addEventListener("click", async () => {
     try {
       state.browsers = await listBrowsers();
-      showToast(`${state.browsers.length} tarayıcı algılandı.`);
+      showToast(t().refreshedBrowsersToast(state.browsers.length));
     } catch (err) {
-      showToast(`Yenilenemedi: ${String(err)}`, true);
+      showToast(t().refreshErrorToast(String(err)), true);
     }
   });
 
@@ -567,7 +587,7 @@ function bindEvents() {
     try {
       await openExternalUrl(BUY_ME_A_COFFEE_URL);
     } catch (err) {
-      showToast(`Bağlantı açılamadı: ${String(err)}`, true);
+      showToast(m.toastOpenLinkFailed(String(err)), true);
     }
   });
 
@@ -575,12 +595,13 @@ function bindEvents() {
     try {
       await openExternalUrl(GITHUB_ISSUES_URL);
     } catch (err) {
-      showToast(`Bağlantı açılamadı: ${String(err)}`, true);
+      showToast(m.toastOpenLinkFailed(String(err)), true);
     }
   });
 }
 
 async function bootstrap() {
+  document.documentElement.lang = state.lang;
   render();
   try {
     const [platform, browsers, apps] = await Promise.all([
@@ -592,7 +613,7 @@ async function bootstrap() {
     state.browsers = browsers;
     state.apps = apps;
   } catch (err) {
-    showToast(`Başlatma hatası: ${String(err)}`, true);
+    showToast(t().toastBootFailed(String(err)), true);
   } finally {
     state.loading = false;
     render();
