@@ -38,3 +38,7 @@ export async function launchApp(id: string): Promise<void> {
 export async function pinAndroidShortcut(id: string): Promise<boolean> {
   return invoke<boolean>("pin_android_shortcut", { id });
 }
+
+export async function openExternalUrl(url: string): Promise<void> {
+  return invoke<void>("open_external_url", { url });
+}

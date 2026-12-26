@@ -117,6 +117,43 @@ fn pin_android_shortcut(
     }
 }
 
+#[tauri::command]
+fn open_external_url(
+    #[allow(unused_variables)] app_handle: AppHandle,
+    url: String,
+) -> Result<(), String> {
+    if !url.starts_with("https://") && !url.starts_with("http://") {
+        return Err("Yalnızca http:// veya https:// adresleri açılabilir.".into());
+    }
+
+    #[cfg(target_os = "android")]
+    {
+        return android_bridge::launch_in_android_browser(&app_handle, &url, "");
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        std::process::Command::new("cmd")
+            .args(["/C", "start", "", &url])
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn()
+            .map_err(|e| format!("Bağlantı açılamadı: {e}"))?;
+        return Ok(());
+    }
+
+    #[cfg(not(any(target_os = "android", target_os = "windows")))]
+    {
+        let opener = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
+        std::process::Command::new(opener)
+            .arg(&url)
+            .spawn()
+            .map_err(|e| format!("Bağlantı açılamadı: {e}"))?;
+        Ok(())
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default();
@@ -144,6 +181,7 @@ pub fn run() {
             delete_app,
             launch_app,
             pin_android_shortcut,
+            open_external_url,
         ])
         .run(tauri::generate_context!())
         .expect("SiteDock başlatılamadı");

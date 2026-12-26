@@ -14,6 +14,8 @@ Herhangi bir web sitesini, seçtiğiniz tarayıcı motoruyla çalışan bağıms
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Android-6366f1?style=for-the-badge)](#indirme--kurulum)
 [![Built With](https://img.shields.io/badge/Rust%20%2B%20Tauri%20v2-0f172a?style=for-the-badge&logo=rust&logoColor=white)](#mimari)
 [![License](https://img.shields.io/badge/License-MIT-22c55e?style=for-the-badge)](LICENSE)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=111827)](https://buymeacoffee.com/bykyo)
+[![Öneri / Geri Bildirim](https://img.shields.io/badge/Öneri%20%2F%20Geri%20Bildirim-GitHub%20Issues-1e293b?style=for-the-badge&logo=github)](https://github.com/conquERROR76/SiteDock/issues)
 
 [İndirme & Kurulum](#indirme--kurulum) · [Özellikler](#özellikler) · [Ekran Görüntüleri](#ekran-görüntüleri) · [Mimari](#mimari) · [Kaynak Koddan Derleme](#kaynak-koddan-derleme)
 
@@ -127,6 +129,13 @@ pnpm tauri android build --apk --target aarch64 x86_64
 # Çekirdek Rust testlerini çalıştır
 cargo test -p sitedock-core
 ```
+
+---
+
+## Destek & Geri Bildirim
+
+- **Öneri veya Hata Bildirimi:** Yeni özellik fikirleriniz veya karşılaştığınız sorunlar için [GitHub Issues](https://github.com/conquERROR76/SiteDock/issues) üzerinden geliştiriciye ulaşabilirsiniz.
+- **Projeyi Destekle:** SiteDock işinize yaradıysa [Buy Me a Coffee](https://buymeacoffee.com/bykyo) üzerinden kahve ısmarlayarak destek olabilirsiniz.
 
 ---
 
