@@ -283,7 +283,28 @@ function render() {
     <div class="shell">
       <header class="topbar">
         <div class="brand">
-          <div class="brand-mark">sd<span class="dot">.</span></div>
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 1024 1024" width="44" height="44" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <radialGradient id="sd-brand-bg" cx="50%" cy="20%" r="80%">
+                  <stop offset="0%" stop-color="#19191E"/>
+                  <stop offset="100%" stop-color="#0D0D0F"/>
+                </radialGradient>
+              </defs>
+              <rect width="1024" height="1024" rx="228" fill="url(#sd-brand-bg)"/>
+              <rect x="24" y="24" width="976" height="976" rx="206" fill="none" stroke="#FFDD00" stroke-opacity="0.28" stroke-width="18"/>
+              <rect x="176" y="340" width="516" height="498" rx="84" fill="none" stroke="#F5F5F7" stroke-width="52"/>
+              <circle cx="272" cy="426" r="24" fill="#F5F5F7" fill-opacity="0.55"/>
+              <circle cx="338" cy="426" r="24" fill="#F5F5F7" fill-opacity="0.28"/>
+              <circle cx="662" cy="364" r="232" fill="#0D0D0F"/>
+              <circle cx="662" cy="364" r="190" fill="#FFDD00"/>
+              <g fill="none" stroke="#0D0D0F" stroke-width="46" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M 662 256 L 662 406"/>
+                <path d="M 596 346 L 662 412 L 728 346"/>
+                <path d="M 582 462 L 742 462"/>
+              </g>
+            </svg>
+          </div>
           <div>
             <h1>SiteDock<span class="dot">.</span></h1>
             <div class="brand-sub">${escapeHtml(m.brandSub)}</div>
