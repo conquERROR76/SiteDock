@@ -89,23 +89,25 @@ En güncel sürümleri [Releases](https://github.com/conquERROR76/SiteDock/relea
 
 ---
 
-## Mimari
+## 🏗️ Mimari
 
-SiteDock, ortak bir **Rust** çekirdeği üzerinde **Tauri v2** ile hem Windows hem Android için derlenir:
+```mermaid
+flowchart LR
+    UI["Responsive UI<br/>(TR / EN)<br/>bykyo Theme<br/>(#0D0D0F · #FFDD00)"]
+    IPC["Tauri v2 IPC &<br/>Commands"]
+    WIN["Windows Platform<br/>Tarayıcı Algılama &<br/>.lnk / .ico Kısayolları"]
+    AND["Android Platform<br/>SiteDockPlugin.kt<br/>(PackageManager &<br/>ShortcutManagerCompat)"]
+    CORE["sitedock-core<br/>(Saf Rust)<br/>İkon Keşfi • .ico / PNG •<br/>Depo & Profil Yönetimi"]
 
-```text
-SiteDock/
-├── crates/sitedock-core/      # Ortak Rust iş mantığı
-│   ├── src/models.rs          # WebApp, BrowserInfo, FetchedSiteMeta modelleri
-│   ├── src/icon.rs            # Otomatik ikon keşfi, PNG & çoklu çözünürlüklü .ico dönüştürücü
-│   ├── src/storage.rs         # JSON kayıt deposu, ikon & izole profil klasör yönetimi
-│   └── src/platform/          # Windows tarayıcı algılama (Registry + bilinen yollar) & .lnk kısayolları
-├── src-tauri/                 # Tauri v2 köprüsü (PC + Android)
-│   ├── src/lib.rs             # Tauri komutları ve uygulama yaşam döngüsü
-│   ├── src/android_bridge.rs  # Rust -> Kotlin Android eklenti köprüsü
-│   └── gen/android/.../SiteDockPlugin.kt  # Yerel Android tarayıcı listesi & ana ekran kısayol eklentisi
-└── src/                       # Duyarlı TypeScript + Vite arayüzü (bykyo teması + TR/EN i18n)
+    UI <--> IPC
+    IPC <--> CORE
+    WIN <--> CORE
+    AND <--> CORE
 ```
+
+- `crates/sitedock-core`: PC ve Android arasında %100 paylaşılan saf Rust motoru (`models`, `icon`, `storage`, `platform`).
+- `src-tauri`: Tauri v2 uygulama kabuğu, Windows Registry/kısayol katmanı, Android köprüsü (`android_bridge.rs`) ve Kotlin `SiteDockPlugin.kt`.
+- `src`: Duyarlı TypeScript + Vite arayüzü (`bykyo` teması + eksiksiz `TR / EN` dil desteği).
 
 ---
 
