@@ -2,25 +2,24 @@
 
 <img src="docs/images/banner.jpg" alt="SiteDock Banner" width="100%" />
 
-<br />
-
 # SiteDock.
 
 **Windows & Android için Tarayıcı Seçimli PWA / WebApp Yöneticisi**<br />
 *Browser-Selectable PWA & WebApp Manager for Windows & Android*
 
-Herhangi bir web sitesini, seçtiğiniz tarayıcı motoruyla çalışan bağımsız bir masaüstü veya mobil uygulamaya dönüştürün.
-
 [![Release](https://img.shields.io/badge/Release-v0.1.0-ffdd00?style=for-the-badge&labelColor=0d0d0f)](https://github.com/conquERROR76/SiteDock/releases)
-[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Android-18181d?style=for-the-badge&labelColor=0d0d0f)](https://github.com/conquERROR76/SiteDock/releases)
-[![Languages](https://img.shields.io/badge/Language-TR%20%7C%20EN-ffdd00?style=for-the-badge&labelColor=0d0d0f)](#özellikler)
-[![Built With](https://img.shields.io/badge/Rust%20%2B%20Tauri%20v2-18181d?style=for-the-badge&logo=rust&logoColor=ffdd00&labelColor=0d0d0f)](#mimari)
+[![bykyo](https://img.shields.io/badge/bykyo-Brand%20Theme-18181d?style=for-the-badge&labelColor=0d0d0f)](https://buymeacoffee.com/bykyo)
+[![Language](https://img.shields.io/badge/Language-TR%20%7C%20EN-ffdd00?style=for-the-badge&labelColor=0d0d0f)](#özellikler)
 [![License](https://img.shields.io/badge/License-MIT-18181d?style=for-the-badge&labelColor=0d0d0f)](LICENSE)
 
-[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=0d0d0f)](https://buymeacoffee.com/bykyo)
-[![Öneri / Geri Bildirim](https://img.shields.io/badge/Öneri%20%2F%20Feedback-GitHub%20Issues-18181d?style=for-the-badge&logo=github&logoColor=f5f5f7&labelColor=0d0d0f)](https://github.com/conquERROR76/SiteDock/issues)
+[![Windows](https://img.shields.io/badge/Windows-Portable%20%26%20Setup-18181d?style=for-the-badge&logo=windows&logoColor=ffdd00&labelColor=0d0d0f)](https://github.com/conquERROR76/SiteDock/releases/latest)
+[![Android](https://img.shields.io/badge/Android-Universal%20APK-18181d?style=for-the-badge&logo=android&logoColor=ffdd00&labelColor=0d0d0f)](https://github.com/conquERROR76/SiteDock/releases/latest)
+[![Rust + Tauri v2](https://img.shields.io/badge/Rust-Tauri%20v2-18181d?style=for-the-badge&logo=rust&logoColor=ffdd00&labelColor=0d0d0f)](#️-mimari)
 
-[İndirme & Kurulum](#indirme--kurulum) · [Özellikler](#özellikler) · [Ekran Görüntüleri](#ekran-görüntüleri) · [Mimari](#mimari) · [Kaynak Koddan Derleme](#kaynak-koddan-derleme)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Destek%20Ol%20%2F%20Support-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=ffdd00&labelColor=18181d)](https://buymeacoffee.com/bykyo)
+[![Öneri / Geri Bildirim](https://img.shields.io/badge/GitHub-%C3%96neri%20%2F%20Feedback-0d0d0f?style=for-the-badge&logo=github&logoColor=ffdd00&labelColor=18181d)](https://github.com/conquERROR76/SiteDock/issues)
+
+[İndir (Releases)](https://github.com/conquERROR76/SiteDock/releases) · [Özellikler](#özellikler) · [Ekran Görüntüleri](#ekran-görüntüleri) · [Mimari](#️-mimari) · [Derleme](#kaynak-koddan-derleme)
 
 </div>
 
