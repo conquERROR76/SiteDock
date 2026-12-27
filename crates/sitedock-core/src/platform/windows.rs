@@ -9,7 +9,7 @@ use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
 use winreg::RegKey;
 
 use crate::error::{CoreError, Result};
-use crate::models::{BrowserEngine, BrowserInfo, PlatformInfo, WebApp};
+use crate::models::{BrowserEngine, BrowserInfo, BrowserProfile, PlatformInfo, WebApp};
 use crate::platform::{build_launch_args, ensure_profile_dir, sanitize_filename};
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -126,6 +126,7 @@ pub fn detect_browsers() -> Vec<BrowserInfo> {
                             engine: kb.engine.clone(),
                             supports_app_mode: supports_app,
                             supports_isolated_profile: supports_iso,
+                            is_custom: false,
                         });
                     }
                 }
@@ -164,6 +165,7 @@ pub fn detect_browsers() -> Vec<BrowserInfo> {
                                         engine,
                                         supports_app_mode: supports_app,
                                         supports_isolated_profile: supports_iso,
+                                        is_custom: false,
                                     });
                                 }
                             }
@@ -362,4 +364,138 @@ pub fn launch_app(app: &WebApp) -> Result<()> {
         .spawn()
         .map_err(|e| CoreError::Platform(format!("Tarayıcı başlatılamadı: {e}")))?;
     Ok(())
+}
+
+pub fn list_browser_profiles(executable: &str, engine: &BrowserEngine) -> Vec<BrowserProfile> {
+    match engine {
+        BrowserEngine::Chromium => list_chromium_profiles(executable),
+        BrowserEngine::Firefox => list_firefox_profiles(executable),
+        BrowserEngine::Other => Vec::new(),
+    }
+}
+
+fn chromium_user_data_dir(executable: &str) -> Option<PathBuf> {
+    let local = PathBuf::from(std::env::var_os("LOCALAPPDATA")?);
+    let lower = executable.to_ascii_lowercase();
+    let rel = if lower.contains("msedge") || lower.contains("microsoft\\edge") {
+        "Microsoft\\Edge\\User Data"
+    } else if lower.contains("brave") {
+        "BraveSoftware\\Brave-Browser\\User Data"
+    } else if lower.contains("vivaldi") {
+        "Vivaldi\\User Data"
+    } else if lower.contains("opera gx") {
+        // Opera uses Roaming APPDATA
+        let roaming = PathBuf::from(std::env::var_os("APPDATA")?);
+        return Some(roaming.join("Opera Software\\Opera GX Stable"));
+    } else if lower.contains("opera") {
+        let roaming = PathBuf::from(std::env::var_os("APPDATA")?);
+        return Some(roaming.join("Opera Software\\Opera Stable"));
+    } else if lower.contains("chromium") {
+        "Chromium\\User Data"
+    } else if lower.contains("chrome") {
+        "Google\\Chrome\\User Data"
+    } else {
+        return None;
+    };
+    Some(local.join(rel))
+}
+
+fn list_chromium_profiles(executable: &str) -> Vec<BrowserProfile> {
+    let Some(user_data) = chromium_user_data_dir(executable) else {
+        return Vec::new();
+    };
+    let local_state = user_data.join("Local State");
+    let Ok(raw) = std::fs::read_to_string(&local_state) else {
+        return Vec::new();
+    };
+    let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw) else {
+        return Vec::new();
+    };
+    let Some(cache) = val
+        .get("profile")
+        .and_then(|p| p.get("info_cache"))
+        .and_then(|c| c.as_object())
+    else {
+        return Vec::new();
+    };
+
+    let mut profiles: Vec<BrowserProfile> = cache
+        .iter()
+        .map(|(dir, info)| {
+            let name = info
+                .get("name")
+                .and_then(|n| n.as_str())
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or(dir)
+                .to_string();
+            BrowserProfile {
+                id: dir.clone(),
+                name,
+                directory: dir.clone(),
+            }
+        })
+        .collect();
+
+    profiles.sort_by(|a, b| {
+        if a.directory == "Default" {
+            std::cmp::Ordering::Less
+        } else if b.directory == "Default" {
+            std::cmp::Ordering::Greater
+        } else {
+            a.name.to_lowercase().cmp(&b.name.to_lowercase())
+        }
+    });
+    profiles
+}
+
+fn list_firefox_profiles(executable: &str) -> Vec<BrowserProfile> {
+    let Some(appdata) = std::env::var_os("APPDATA") else {
+        return Vec::new();
+    };
+    let roaming = PathBuf::from(appdata);
+    let lower = executable.to_ascii_lowercase();
+    let ini_path = if lower.contains("zen") {
+        roaming.join("zen\\profiles.ini")
+    } else if lower.contains("librewolf") {
+        roaming.join("librewolf\\profiles.ini")
+    } else {
+        roaming.join("Mozilla\\Firefox\\profiles.ini")
+    };
+
+    let Ok(raw) = std::fs::read_to_string(&ini_path) else {
+        return Vec::new();
+    };
+
+    let mut profiles = Vec::new();
+    let mut in_profile = false;
+    let mut current_name: Option<String> = None;
+
+    for line in raw.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with('[') && trimmed.ends_with(']') {
+            if let Some(name) = current_name.take() {
+                profiles.push(BrowserProfile {
+                    id: name.clone(),
+                    name: name.clone(),
+                    directory: name,
+                });
+            }
+            in_profile = trimmed.starts_with("[Profile");
+        } else if in_profile {
+            if let Some(rest) = trimmed.strip_prefix("Name=") {
+                let n = rest.trim();
+                if !n.is_empty() {
+                    current_name = Some(n.to_string());
+                }
+            }
+        }
+    }
+    if let Some(name) = current_name.take() {
+        profiles.push(BrowserProfile {
+            id: name.clone(),
+            name: name.clone(),
+            directory: name,
+        });
+    }
+    profiles
 }

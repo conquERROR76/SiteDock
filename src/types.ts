@@ -7,6 +7,27 @@ export interface BrowserInfo {
   engine: BrowserEngine;
   supportsAppMode: boolean;
   supportsIsolatedProfile: boolean;
+  isCustom?: boolean;
+}
+
+export interface CustomBrowser {
+  id: string;
+  name: string;
+  executable: string;
+  engine: BrowserEngine;
+}
+
+export interface BrowserProfile {
+  id: string;
+  name: string;
+  directory: string;
+}
+
+export interface IconCandidatePreview {
+  dataUrl: string;
+  sourceUrl: string;
+  width: number;
+  height: number;
 }
 
 export interface WebApp {
@@ -28,6 +49,17 @@ export interface WebApp {
   profileDir: string | null;
   createdAt: string;
   updatedAt: string;
+  // v0.2.0
+  category: string;
+  favorite: boolean;
+  sortOrder: number;
+  browserProfile: string | null;
+  extraArgs: string | null;
+  incognito: boolean;
+  startMaximized: boolean;
+  firefoxMinimalUi: boolean;
+  iconBgColor: string | null;
+  iconRounded: boolean;
 }
 
 export interface FetchedSiteMeta {
@@ -37,6 +69,7 @@ export interface FetchedSiteMeta {
   iconSourceUrl: string | null;
   iconWidth: number | null;
   iconHeight: number | null;
+  iconCandidates: IconCandidatePreview[];
 }
 
 export interface SaveWebAppRequest {
@@ -51,6 +84,16 @@ export interface SaveWebAppRequest {
   createDesktopShortcut: boolean;
   createStartMenuShortcut: boolean;
   iconDataUrl?: string | null;
+  // v0.2.0
+  category: string;
+  favorite: boolean;
+  browserProfile?: string | null;
+  extraArgs?: string | null;
+  incognito: boolean;
+  startMaximized: boolean;
+  firefoxMinimalUi: boolean;
+  iconBgColor?: string | null;
+  iconRounded: boolean;
 }
 
 export interface PlatformInfo {
@@ -60,4 +103,29 @@ export interface PlatformInfo {
   supportsStartMenuShortcuts: boolean;
   supportsIsolatedProfiles: boolean;
   supportsHomeScreenPin: boolean;
+}
+
+export interface ProfileStats {
+  exists: boolean;
+  sizeBytes: number;
+}
+
+export interface ImportResult {
+  importedApps: number;
+  updatedApps: number;
+  importedBrowsers: number;
+}
+
+export interface LanSyncInfo {
+  url: string;
+  qrSvg: string;
+  expiresInSecs: number;
+}
+
+export interface UpdateInfo {
+  currentVersion: string;
+  latestVersion: string;
+  hasUpdate: boolean;
+  releaseUrl: string;
+  releaseNotes: string | null;
 }

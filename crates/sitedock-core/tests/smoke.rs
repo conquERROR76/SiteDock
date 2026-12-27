@@ -38,3 +38,91 @@ fn normalizes_urls_and_generates_png_and_ico() {
     // Clean up our own test temp dir
     let _ = std::fs::remove_dir_all(&tmp);
 }
+
+#[test]
+fn v02_cli_args_export_import_and_reorder() {
+    use sitedock_core::models::{BrowserEngine, SaveWebAppRequest};
+    use sitedock_core::platform::build_launch_args;
+
+    let tmp = std::env::temp_dir().join(format!("sitedock_v02_test_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    let store = AppStore::new(tmp.clone()).expect("AppStore oluşturulmalı");
+    let service = SiteDockService::new(store);
+
+    let a1 = service
+        .save_app(SaveWebAppRequest {
+            id: None,
+            name: "ChatGPT".into(),
+            url: "chatgpt.com".into(),
+            browser_id: "edge".into(),
+            browser_name: "Edge".into(),
+            browser_executable: "msedge.exe".into(),
+            browser_engine: BrowserEngine::Chromium,
+            isolated_profile: false,
+            create_desktop_shortcut: false,
+            create_start_menu_shortcut: false,
+            icon_data_url: None,
+            category: "AI".into(),
+            favorite: true,
+            browser_profile: Some("Profile 1".into()),
+            extra_args: Some("--proxy-server=\"http://127.0.0.1:8080\"".into()),
+            incognito: true,
+            start_maximized: true,
+            firefox_minimal_ui: false,
+            icon_bg_color: Some("#FFDD00".into()),
+            icon_rounded: true,
+        })
+        .expect("a1 kaydedilmeli");
+
+    let args = build_launch_args(&a1);
+    assert!(args.contains(&"--profile-directory=Profile 1".to_string()));
+    assert!(args.contains(&"--incognito".to_string()));
+    assert!(args.contains(&"--start-maximized".to_string()));
+    assert!(args.contains(&"--proxy-server=http://127.0.0.1:8080".to_string()));
+    assert!(args.contains(&"--app=https://chatgpt.com/".to_string()));
+
+    let a2 = service
+        .save_app(SaveWebAppRequest {
+            id: None,
+            name: "GitHub".into(),
+            url: "github.com".into(),
+            browser_id: "firefox".into(),
+            browser_name: "Firefox".into(),
+            browser_executable: "firefox.exe".into(),
+            browser_engine: BrowserEngine::Firefox,
+            isolated_profile: true,
+            create_desktop_shortcut: false,
+            create_start_menu_shortcut: false,
+            icon_data_url: None,
+            category: "Dev".into(),
+            favorite: false,
+            browser_profile: None,
+            extra_args: None,
+            incognito: false,
+            start_maximized: false,
+            firefox_minimal_ui: true,
+            icon_bg_color: None,
+            icon_rounded: true,
+        })
+        .expect("a2 kaydedilmeli");
+
+    // Verify Firefox minimal UI files were created
+    let prof_dir = std::path::PathBuf::from(a2.profile_dir.as_ref().unwrap());
+    assert!(prof_dir.join("user.js").is_file());
+    assert!(prof_dir.join("chrome").join("userChrome.css").is_file());
+
+    // Reorder
+    let reordered = service
+        .reorder_apps(&[a1.id.clone(), a2.id.clone()])
+        .expect("reorder çalışmalı");
+    assert_eq!(reordered[0].id, a1.id);
+    assert_eq!(reordered[1].id, a2.id);
+
+    // Export & Import
+    let bundle = service.export_bundle("0.2.0").expect("export çalışmalı");
+    assert_eq!(bundle.apps.len(), 2);
+    let res = service.import_bundle(bundle, None).expect("import çalışmalı");
+    assert_eq!(res.updated_apps, 2);
+
+    let _ = std::fs::remove_dir_all(&tmp);
+}

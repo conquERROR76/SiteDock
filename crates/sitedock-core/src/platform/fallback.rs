@@ -1,5 +1,5 @@
 use crate::error::{CoreError, Result};
-use crate::models::{BrowserInfo, PlatformInfo, WebApp};
+use crate::models::{BrowserEngine, BrowserInfo, BrowserProfile, PlatformInfo, WebApp};
 
 pub fn platform_info() -> PlatformInfo {
     let os = std::env::consts::OS.to_string();
@@ -15,7 +15,10 @@ pub fn platform_info() -> PlatformInfo {
 }
 
 pub fn detect_browsers() -> Vec<BrowserInfo> {
-    // On Android, browser discovery is provided by the native Kotlin bridge in src-tauri.
+    Vec::new()
+}
+
+pub fn list_browser_profiles(_executable: &str, _engine: &BrowserEngine) -> Vec<BrowserProfile> {
     Vec::new()
 }
 

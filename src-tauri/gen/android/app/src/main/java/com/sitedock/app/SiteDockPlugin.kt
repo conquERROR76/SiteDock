@@ -36,6 +36,24 @@ class PinShortcutArgs {
 @TauriPlugin
 class SiteDockPlugin(private val activity: Activity) : Plugin(activity) {
 
+    companion object {
+        @Volatile
+        var pendingSharedUrl: String? = null
+    }
+
+    @Command
+    fun takeSharedUrl(invoke: Invoke) {
+        val url = pendingSharedUrl
+        pendingSharedUrl = null
+        val ret = JSObject()
+        if (url != null) {
+            ret.put("url", url)
+        } else {
+            ret.put("url", org.json.JSONObject.NULL)
+        }
+        invoke.resolve(ret)
+    }
+
     @Command
     fun listBrowsers(invoke: Invoke) {
         try {

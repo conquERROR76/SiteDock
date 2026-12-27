@@ -39,6 +39,12 @@ struct PinShortcutPayload<'a> {
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
+struct SharedUrlResponse {
+    url: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct PinResponse {
     pinned: bool,
 }
@@ -87,6 +93,7 @@ pub fn list_android_browsers<R: Runtime>(app: &AppHandle<R>) -> Result<Vec<Brows
                 engine,
                 supports_app_mode: false,
                 supports_isolated_profile: false,
+                is_custom: false,
             }
         })
         .collect())
@@ -127,4 +134,13 @@ pub fn pin_shortcut<R: Runtime>(app: &AppHandle<R>, web_app: &WebApp) -> Result<
         )
         .map_err(|e| format!("Ana ekrana sabitlenemedi: {e}"))?;
     Ok(resp.pinned)
+}
+
+pub fn take_shared_url<R: Runtime>(app: &AppHandle<R>) -> Result<Option<String>, String> {
+    let state = app.state::<AndroidPluginState<R>>();
+    let resp: SharedUrlResponse = state
+        .0
+        .run_mobile_plugin("takeSharedUrl", ())
+        .map_err(|e| format!("Paylaşılan URL alınamadı: {e}"))?;
+    Ok(resp.url)
 }

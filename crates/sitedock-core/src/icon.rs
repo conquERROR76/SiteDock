@@ -5,14 +5,14 @@ use std::time::Duration;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use base64::Engine;
 use image::imageops::FilterType;
-use image::{DynamicImage, GenericImageView, ImageFormat};
+use image::{DynamicImage, GenericImageView, ImageFormat, Rgba, RgbaImage};
 use reqwest::Client;
 use scraper::{Html, Selector};
 use serde::Deserialize;
 use url::Url;
 
 use crate::error::{CoreError, Result};
-use crate::models::FetchedSiteMeta;
+use crate::models::{FetchedSiteMeta, IconCandidatePreview};
 
 #[derive(Debug, Clone)]
 struct IconCandidate {
@@ -56,7 +56,7 @@ pub fn normalize_url(raw: &str) -> Result<Url> {
     }
 }
 
-fn build_http_client() -> Result<Client> {
+pub(crate) fn build_http_client() -> Result<Client> {
     Ok(Client::builder()
         .timeout(Duration::from_secs(12))
         .redirect(reqwest::redirect::Policy::limited(6))
@@ -237,37 +237,52 @@ pub async fn fetch_site_meta(raw_url: &str) -> Result<FetchedSiteMeta> {
     let mut seen = std::collections::HashSet::new();
     candidates.retain(|c| seen.insert(c.url.as_str().to_string()));
 
-    let mut best_icon: Option<(DynamicImage, String)> = None;
+    // Collect up to 6 distinct decoded icon candidates so user can pick their favorite
+    let mut collected: Vec<IconCandidatePreview> = Vec::new();
+    let mut seen_hashes: std::collections::HashSet<u64> = std::collections::HashSet::new();
+
     for candidate in candidates.into_iter().take(12) {
+        if collected.len() >= 6 {
+            break;
+        }
         if let Ok(img) = download_image(&client, &candidate.url).await {
             let (w, h) = img.dimensions();
             if w >= 16 && h >= 16 {
-                let is_better = match &best_icon {
-                    None => true,
-                    Some((prev, _)) => {
-                        let (pw, ph) = prev.dimensions();
-                        (w.min(h) > pw.min(ph)) && pw.min(ph) < 192
-                    }
-                };
-                if is_better {
-                    best_icon = Some((img, candidate.url.to_string()));
-                    if w >= 192 && h >= 192 {
-                        break;
+                if let Ok(square) = make_square_png_bytes(&img, 256, None, false) {
+                    let fp = quick_fingerprint(&square);
+                    if seen_hashes.insert(fp) {
+                        let data_url =
+                            format!("data:image/png;base64,{}", BASE64.encode(&square));
+                        collected.push(IconCandidatePreview {
+                            data_url,
+                            source_url: candidate.url.to_string(),
+                            width: w,
+                            height: h,
+                        });
                     }
                 }
             }
         }
     }
 
-    let (icon_data_url, icon_source_url, icon_width, icon_height) = match best_icon {
-        Some((img, src)) => {
-            let (w, h) = img.dimensions();
-            let square = make_square_png_bytes(&img, 256)?;
-            let data_url = format!("data:image/png;base64,{}", BASE64.encode(square));
-            (Some(data_url), Some(src), Some(w), Some(h))
-        }
-        None => (None, None, None, None),
-    };
+    // Prefer largest square-ish icon as primary default
+    collected.sort_by(|a, b| {
+        let a_min = a.width.min(a.height);
+        let b_min = b.width.min(b.height);
+        b_min.cmp(&a_min)
+    });
+
+    let (icon_data_url, icon_source_url, icon_width, icon_height) =
+        if let Some(first) = collected.first() {
+            (
+                Some(first.data_url.clone()),
+                Some(first.source_url.clone()),
+                Some(first.width),
+                Some(first.height),
+            )
+        } else {
+            (None, None, None, None)
+        };
 
     Ok(FetchedSiteMeta {
         normalized_url: url.to_string(),
@@ -276,7 +291,17 @@ pub async fn fetch_site_meta(raw_url: &str) -> Result<FetchedSiteMeta> {
         icon_source_url,
         icon_width,
         icon_height,
+        icon_candidates: collected,
     })
+}
+
+fn quick_fingerprint(bytes: &[u8]) -> u64 {
+    let mut hash: u64 = 14695981039346656037;
+    for &b in bytes.iter().step_by(7.max(bytes.len() / 512).max(1)) {
+        hash ^= b as u64;
+        hash = hash.wrapping_mul(1099511628211);
+    }
+    hash ^ (bytes.len() as u64)
 }
 
 async fn download_image(client: &Client, url: &Url) -> Result<DynamicImage> {
@@ -291,23 +316,91 @@ async fn download_image(client: &Client, url: &Url) -> Result<DynamicImage> {
     image::load_from_memory(&bytes).map_err(|e| CoreError::Image(e.to_string()))
 }
 
-fn make_square_png_bytes(img: &DynamicImage, target_size: u32) -> Result<Vec<u8>> {
+fn parse_hex_color(hex: &str) -> Option<Rgba<u8>> {
+    let h = hex.trim().trim_start_matches('#');
+    if h.len() != 6 {
+        return None;
+    }
+    let r = u8::from_str_radix(&h[0..2], 16).ok()?;
+    let g = u8::from_str_radix(&h[2..4], 16).ok()?;
+    let b = u8::from_str_radix(&h[4..6], 16).ok()?;
+    Some(Rgba([r, g, b, 255]))
+}
+
+fn apply_rounded_mask(img: &mut RgbaImage, radius: f32) {
     let (w, h) = img.dimensions();
-    let resized = if w == h {
-        img.resize_exact(target_size, target_size, FilterType::Lanczos3)
+    let wf = w as f32;
+    let hf = h as f32;
+    for y in 0..h {
+        for x in 0..w {
+            let fx = x as f32 + 0.5;
+            let fy = y as f32 + 0.5;
+            let dx = if fx < radius {
+                radius - fx
+            } else if fx > wf - radius {
+                fx - (wf - radius)
+            } else {
+                0.0
+            };
+            let dy = if fy < radius {
+                radius - fy
+            } else if fy > hf - radius {
+                fy - (hf - radius)
+            } else {
+                0.0
+            };
+            if dx > 0.0 && dy > 0.0 {
+                let dist = (dx * dx + dy * dy).sqrt();
+                if dist > radius {
+                    let p = img.get_pixel_mut(x, y);
+                    if dist >= radius + 1.0 {
+                        p[3] = 0;
+                    } else {
+                        let coverage = (radius + 1.0 - dist).clamp(0.0, 1.0);
+                        p[3] = ((p[3] as f32) * coverage) as u8;
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn make_square_png_bytes(
+    img: &DynamicImage,
+    target_size: u32,
+    bg_hex: Option<&str>,
+    rounded: bool,
+) -> Result<Vec<u8>> {
+    let bg_color = bg_hex.and_then(parse_hex_color);
+    let inner_size = if bg_color.is_some() {
+        // Add subtle 10% padding when a solid background is chosen
+        (target_size as f32 * 0.80) as u32
     } else {
-        // Fit inside square canvas transparently
-        let scaled = img.resize(target_size, target_size, FilterType::Lanczos3);
-        let (sw, sh) = scaled.dimensions();
-        let mut canvas = image::RgbaImage::new(target_size, target_size);
-        let ox = (target_size - sw) / 2;
-        let oy = (target_size - sh) / 2;
-        image::imageops::overlay(&mut canvas, &scaled.to_rgba8(), ox as i64, oy as i64);
-        DynamicImage::ImageRgba8(canvas)
+        target_size
     };
 
+    let (w, h) = img.dimensions();
+    let scaled = if w == h {
+        img.resize_exact(inner_size, inner_size, FilterType::Lanczos3)
+    } else {
+        img.resize(inner_size, inner_size, FilterType::Lanczos3)
+    };
+
+    let (sw, sh) = scaled.dimensions();
+    let mut canvas = match bg_color {
+        Some(c) => RgbaImage::from_pixel(target_size, target_size, c),
+        None => RgbaImage::new(target_size, target_size),
+    };
+    let ox = (target_size - sw) / 2;
+    let oy = (target_size - sh) / 2;
+    image::imageops::overlay(&mut canvas, &scaled.to_rgba8(), ox as i64, oy as i64);
+
+    if rounded {
+        apply_rounded_mask(&mut canvas, (target_size as f32) * 0.22);
+    }
+
     let mut out = Cursor::new(Vec::new());
-    resized
+    DynamicImage::ImageRgba8(canvas)
         .write_to(&mut out, ImageFormat::Png)
         .map_err(|e| CoreError::Image(e.to_string()))?;
     Ok(out.into_inner())
@@ -329,10 +422,20 @@ pub fn save_icon_assets(
     app_id: &str,
     data_url: &str,
 ) -> Result<(PathBuf, PathBuf, String)> {
+    save_icon_assets_styled(icons_dir, app_id, data_url, None, false)
+}
+
+pub fn save_icon_assets_styled(
+    icons_dir: &Path,
+    app_id: &str,
+    data_url: &str,
+    bg_hex: Option<&str>,
+    rounded: bool,
+) -> Result<(PathBuf, PathBuf, String)> {
     let raw = decode_data_url(data_url)?;
     let img = image::load_from_memory(&raw).map_err(|e| CoreError::Image(e.to_string()))?;
 
-    let png_bytes = make_square_png_bytes(&img, 256)?;
+    let png_bytes = make_square_png_bytes(&img, 256, bg_hex, rounded)?;
     let png_path = icons_dir.join(format!("{app_id}.png"));
     std::fs::write(&png_path, &png_bytes)?;
 
