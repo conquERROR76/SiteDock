@@ -7,7 +7,7 @@
 **Windows & Android için Tarayıcı Seçimli PWA / WebApp Yöneticisi**<br />
 *Browser-Selectable PWA & WebApp Manager for Windows & Android*
 
-[![Release](https://img.shields.io/badge/Release-v0.1.0-ffdd00?style=for-the-badge&labelColor=0d0d0f)](https://github.com/conquERROR76/SiteDock/releases)
+[![Release](https://img.shields.io/badge/Release-v0.1.1-ffdd00?style=for-the-badge&labelColor=0d0d0f)](https://github.com/conquERROR76/SiteDock/releases)
 [![bykyo](https://img.shields.io/badge/bykyo-Brand%20Theme-18181d?style=for-the-badge&labelColor=0d0d0f)](https://buymeacoffee.com/bykyo)
 [![Language](https://img.shields.io/badge/Language-TR%20%7C%20EN-ffdd00?style=for-the-badge&labelColor=0d0d0f)](#özellikler)
 [![License](https://img.shields.io/badge/License-MIT-18181d?style=for-the-badge&labelColor=0d0d0f)](LICENSE)
@@ -80,8 +80,8 @@ En güncel sürümleri [Releases](https://github.com/conquERROR76/SiteDock/relea
 | Platform | Paket | Açıklama |
 | :--- | :--- | :--- |
 | **Windows (x64)** | `SiteDock.exe` | **Taşınabilir (Kurulumsuz)** — Çift tıklayıp doğrudan çalıştırın. |
-| **Windows (x64)** | `SiteDock-Setup-0.1.0-x64.exe` | **Kurulum Sihirbazı (NSIS)** — Başlat Menüsü ve Program Ekle/Kaldır kaydı ile kurar. |
-| **Android** | `SiteDock-0.1.0-android.apk` | **Evrensel İmzalı APK** — Gerçek cihazlar (`arm64-v8a`) ve emülatörler (`x86_64`) ile uyumludur. |
+| **Windows (x64)** | `SiteDock-Setup-0.1.1-x64.exe` | **Kurulum Sihirbazı (NSIS)** — Başlat Menüsü ve Program Ekle/Kaldır kaydı ile kurar. |
+| **Android** | `SiteDock-0.1.1-android.apk` | **Evrensel İmzalı APK** — Gerçek cihazlar (`arm64-v8a`) ve emülatörler (`x86_64`) ile uyumludur. |
 
 > [!TIP]
 > Windows'ta kurulumla uğraşmak istemiyorsanız doğrudan taşınabilir **`SiteDock.exe`** sürümünü kullanabilirsiniz.
