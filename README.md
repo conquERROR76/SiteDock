@@ -6,12 +6,12 @@
 
 # SiteDock.
 
-**Windows & Android için Tarayıcı Seçimli PWA / WebApp Yöneticisi**
+**Windows & Android için Tarayıcı Seçimli PWA / WebApp Yöneticisi**<br />
 *Browser-Selectable PWA & WebApp Manager for Windows & Android*
 
 Herhangi bir web sitesini, seçtiğiniz tarayıcı motoruyla çalışan bağımsız bir masaüstü veya mobil uygulamaya dönüştürün.
 
-[![Release](https://img.shields.io/github/v/release/conquERROR76/SiteDock?style=for-the-badge&color=ffdd00&labelColor=0d0d0f)](https://github.com/conquERROR76/SiteDock/releases)
+[![Release](https://img.shields.io/badge/Release-v0.1.0-ffdd00?style=for-the-badge&labelColor=0d0d0f)](https://github.com/conquERROR76/SiteDock/releases)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Android-18181d?style=for-the-badge&labelColor=0d0d0f)](https://github.com/conquERROR76/SiteDock/releases)
 [![Languages](https://img.shields.io/badge/Language-TR%20%7C%20EN-ffdd00?style=for-the-badge&labelColor=0d0d0f)](#özellikler)
 [![Built With](https://img.shields.io/badge/Rust%20%2B%20Tauri%20v2-18181d?style=for-the-badge&logo=rust&logoColor=ffdd00&labelColor=0d0d0f)](#mimari)
