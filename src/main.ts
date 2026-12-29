@@ -114,7 +114,7 @@ interface UIState {
 const initialLang = loadSavedLang();
 
 const state: UIState = {
-  version: "0.2.0",
+  version: "0.2.1",
   lang: initialLang,
   platform: null,
   browsers: [],
@@ -1716,7 +1716,7 @@ async function bootstrap() {
   render();
   try {
     const [version, platform, browsers, apps] = await Promise.all([
-      getAppVersion().catch(() => "0.2.0"),
+      getAppVersion().catch(() => "0.2.1"),
       getPlatformInfo(),
       listBrowsers(),
       listApps(),

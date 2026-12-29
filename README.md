@@ -7,7 +7,7 @@
 **Windows & Android için Tarayıcı Seçimli PWA / WebApp Yöneticisi**<br />
 *Browser-Selectable PWA & WebApp Manager for Windows & Android*
 
-[![Release](https://img.shields.io/badge/Release-v0.2.0-ffdd00?style=for-the-badge&labelColor=0d0d0f)](https://github.com/conquERROR76/SiteDock/releases)
+[![Release](https://img.shields.io/badge/Release-v0.2.1-ffdd00?style=for-the-badge&labelColor=0d0d0f)](https://github.com/conquERROR76/SiteDock/releases)
 [![bykyo](https://img.shields.io/badge/bykyo-Brand%20Theme-18181d?style=for-the-badge&labelColor=0d0d0f)](https://buymeacoffee.com/bykyo)
 [![Language](https://img.shields.io/badge/Language-TR%20%7C%20EN-ffdd00?style=for-the-badge&labelColor=0d0d0f)](#özellikler)
 [![License](https://img.shields.io/badge/License-MIT-18181d?style=for-the-badge&labelColor=0d0d0f)](LICENSE)
@@ -19,7 +19,7 @@
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Destek%20Ol%20%2F%20Support-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=ffdd00&labelColor=18181d)](https://buymeacoffee.com/bykyo)
 [![Öneri / Geri Bildirim](https://img.shields.io/badge/GitHub-%C3%96neri%20%2F%20Feedback-0d0d0f?style=for-the-badge&logo=github&logoColor=ffdd00&labelColor=18181d)](https://github.com/conquERROR76/SiteDock/issues)
 
-[İndir (Releases)](https://github.com/conquERROR76/SiteDock/releases) · [v0.2.0 Yenilikleri](#v020-yenilikleri) · [Özellikler](#özellikler) · [Ekran Görüntüleri](#ekran-görüntüleri) · [Mimari](#️-mimari) · [Derleme](#kaynak-koddan-derleme)
+[İndir (Releases)](https://github.com/conquERROR76/SiteDock/releases) · [v0.2.1 Düzeltmeleri](#v021-düzeltmeleri) · [Özellikler](#özellikler) · [Ekran Görüntüleri](#ekran-görüntüleri) · [Mimari](#️-mimari) · [Derleme](#kaynak-koddan-derleme)
 
 </div>
 
@@ -35,6 +35,13 @@ Linux dağıtımlarındaki *Web Apps Manager* yaklaşımını **Windows** ve **A
 - **PC ↔ Android Yedekleme & QR Aktarım:** Uygulama listenizi ikonlarıyla birlikte JSON olarak yedekleyin veya aynı Wi-Fi ağında QR kod / yerel bağlantı ile PC'den Android'e saniyeler içinde aktarın.
 - **İzole & Mevcut Profil Desteği:** İsterseniz uygulama başına tamamen izole profil (`--user-data-dir`, disk boyutu takibi ve sıfırlama ile), isterseniz tarayıcınızın mevcut profillerinden (`Default`, `Profile 1`...) birini seçin.
 - **Çift Dil (TR / EN) & bykyo Teması:** Varsayılan olarak Türkçe açılır; tek tıkla İngilizceye geçilebilir. `#0D0D0F` koyu zemin, `#F5F5F7` kırık beyaz ve `#FFDD00` vurgu sarısı ile yüksek kontrastlı arayüz sunar.
+
+---
+
+## v0.2.1 Düzeltmeleri
+
+- **Android Adaptive İkon Düzeltmesi:** `ic_launcher_foreground.png` tüm yoğunluklarda (`mdpi`–`xxxhdpi`) Android Adaptive Icon `66dp` güvenli alanına tam oturacak ve optik olarak ortalanacak şekilde yeniden üretildi; arka plan bykyo koyu radial gradyan (`#19191E` → `#0D0D0F`) olarak ayarlandı ve eksik `mipmap-anydpi-v26/ic_launcher_round.xml` eklendi.
+- **Android Durum Çubuğu & Çentik (Edge-to-Edge) Koruması:** `MainActivity.kt` içerisine `SystemBarStyle.dark(...)` + `ViewCompat.setOnApplyWindowInsetsListener` ile native `systemBars + displayCutout + ime` boşluk koruması, koyu pencere/sistem çubuğu teması (`themes.xml`) ve `adjustResize` desteği eklendi; WebView `env(safe-area-inset-top)` değeri `0px` dönse dahi arayüzün durum çubuğu veya çentikle çakışması engellendi.
 
 ---
 
@@ -55,31 +62,31 @@ Linux dağıtımlarındaki *Web Apps Manager* yaklaşımını **Windows** ve **A
 
 ## Ekran Görüntüleri
 
-> Tüm ekran görüntüleri doğrudan çalışan gerçek **SiteDock v0.2.0** uygulamalarından alınmıştır.
+> Tüm ekran görüntüleri doğrudan çalışan gerçek **SiteDock v0.2.1** uygulamalarından alınmıştır.
 
 ### Windows Masaüstü Arayüzü
 <p align="center">
-  <img src="docs/images/windows-desktop.png" alt="SiteDock v0.2.0 Windows Masaüstü Arayüzü" width="92%" />
+  <img src="docs/images/windows-desktop.png" alt="SiteDock v0.2.1 Windows Masaüstü Arayüzü" width="92%" />
 </p>
 
 ### Yeni WebApp Oluşturma & Çoklu İkon Adayı Seçimi
 <p align="center">
-  <img src="docs/images/windows-modal.png" alt="SiteDock v0.2.0 Yeni WebApp Oluşturma ve Çoklu İkon Seçici" width="92%" />
+  <img src="docs/images/windows-modal.png" alt="SiteDock v0.2.1 Yeni WebApp Oluşturma ve Çoklu İkon Seçici" width="92%" />
 </p>
 
 ### Popüler WebApp Kataloğu
 <p align="center">
-  <img src="docs/images/windows-catalog.png" alt="SiteDock v0.2.0 Popüler WebApp Kataloğu" width="92%" />
+  <img src="docs/images/windows-catalog.png" alt="SiteDock v0.2.1 Popüler WebApp Kataloğu" width="92%" />
 </p>
 
 ### Yedekleme & PC ↔ Android QR Kod Aktarım
 <p align="center">
-  <img src="docs/images/windows-sync.png" alt="SiteDock v0.2.0 Yedekleme ve QR Kod Aktarım" width="92%" />
+  <img src="docs/images/windows-sync.png" alt="SiteDock v0.2.1 Yedekleme ve QR Kod Aktarım" width="92%" />
 </p>
 
 ### Android Mobil Uygulaması
 <p align="center">
-  <img src="docs/images/android-mobile.png" alt="SiteDock v0.2.0 Android Uygulaması" width="320" />
+  <img src="docs/images/android-mobile.png" alt="SiteDock v0.2.1 Android Uygulaması" width="320" />
 </p>
 
 ---
@@ -117,8 +124,8 @@ En güncel sürümleri [Releases](https://github.com/conquERROR76/SiteDock/relea
 | Platform | Paket | Açıklama |
 | :--- | :--- | :--- |
 | **Windows (x64)** | `SiteDock.exe` | **Taşınabilir (Kurulumsuz)** — Çift tıklayıp doğrudan çalıştırın. |
-| **Windows (x64)** | `SiteDock-Setup-0.2.0-x64.exe` | **Kurulum Sihirbazı (NSIS)** — Başlat Menüsü ve Program Ekle/Kaldır kaydı ile kurar. |
-| **Android** | `SiteDock-0.2.0-android.apk` | **Evrensel İmzalı APK** — Gerçek cihazlar (`arm64-v8a`) ve emülatörler (`x86_64`) ile uyumludur. |
+| **Windows (x64)** | `SiteDock-Setup-0.2.1-x64.exe` | **Kurulum Sihirbazı (NSIS)** — Başlat Menüsü ve Program Ekle/Kaldır kaydı ile kurar. |
+| **Android** | `SiteDock-0.2.1-android.apk` | **Evrensel İmzalı APK** — Gerçek cihazlar (`arm64-v8a`) ve emülatörler (`x86_64`) ile uyumludur. |
 
 > [!TIP]
 > Windows'ta kurulumla uğraşmak istemiyorsanız doğrudan taşınabilir **`SiteDock.exe`** sürümünü kullanabilirsiniz.

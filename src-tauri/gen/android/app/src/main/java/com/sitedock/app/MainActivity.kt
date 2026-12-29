@@ -1,20 +1,77 @@
 package com.sitedock.app
 
 import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
+import android.view.View
+import android.webkit.WebView
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 
 class MainActivity : TauriActivity() {
+  private val brandBgColor = Color.parseColor("#0D0D0F")
+
   override fun onCreate(savedInstanceState: Bundle?) {
-    enableEdgeToEdge()
+    enableEdgeToEdge(
+      statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+      navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+    )
     super.onCreate(savedInstanceState)
+    applySafeWindowInsets()
     handleShareIntent(intent)
+  }
+
+  override fun onWebViewCreate(webView: WebView) {
+    super.onWebViewCreate(webView)
+    webView.setBackgroundColor(brandBgColor)
+    requestContentInsets()
+  }
+
+  override fun onResume() {
+    super.onResume()
+    requestContentInsets()
+  }
+
+  override fun onConfigurationChanged(newConfig: Configuration) {
+    super.onConfigurationChanged(newConfig)
+    requestContentInsets()
   }
 
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     setIntent(intent)
     handleShareIntent(intent)
+  }
+
+  private fun applySafeWindowInsets() {
+    window.setBackgroundDrawable(ColorDrawable(brandBgColor))
+
+    val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+    insetsController.isAppearanceLightStatusBars = false
+    insetsController.isAppearanceLightNavigationBars = false
+
+    val contentView = findViewById<View>(android.R.id.content) ?: return
+    contentView.setBackgroundColor(brandBgColor)
+
+    ViewCompat.setOnApplyWindowInsetsListener(contentView) { view, windowInsets ->
+      val bars = windowInsets.getInsets(
+        WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+      )
+      val ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime())
+      val bottomInset = maxOf(bars.bottom, ime.bottom)
+      view.setPadding(bars.left, bars.top, bars.right, bottomInset)
+      WindowInsetsCompat.CONSUMED
+    }
+    ViewCompat.requestApplyInsets(contentView)
+  }
+
+  private fun requestContentInsets() {
+    findViewById<View>(android.R.id.content)?.let { ViewCompat.requestApplyInsets(it) }
   }
 
   private fun handleShareIntent(intent: Intent?) {
