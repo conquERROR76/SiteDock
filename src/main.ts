@@ -12,6 +12,7 @@ import {
   getProfileStats,
   importData,
   importFromUrl,
+  isPlayStoreBuild,
   launchApp,
   launchWorkspace,
   listApps,
@@ -24,11 +25,12 @@ import {
   removeCustomBrowser,
   reorderApps,
   saveApp,
+  saveExportFile,
   startLanSync,
   toggleFavorite,
 } from "./api";
 import { POPULAR_CATALOG, type CatalogItem } from "./catalog";
-import { getMessages, loadSavedLang, saveLang, type Lang } from "./i18n";
+import { detectDeviceLang, getMessages, loadSavedLang, localizeError, saveLang, type Lang } from "./i18n";
 import type {
   BrowserEngine,
   BrowserInfo,
@@ -43,6 +45,7 @@ import type {
 } from "./types";
 
 const BUY_ME_A_COFFEE_URL = "https://buymeacoffee.com/bykyo";
+const PRIVACY_POLICY_URL = "https://github.com/conquERROR76/SiteDock/blob/main/PRIVACY_POLICY.md";
 const GITHUB_ISSUES_URL = "https://github.com/conquERROR76/SiteDock/issues";
 
 type ActiveModal = "none" | "edit" | "catalog" | "sync" | "customBrowsers" | "delete";
@@ -50,6 +53,7 @@ type ActiveModal = "none" | "edit" | "catalog" | "sync" | "customBrowsers" | "de
 interface UIState {
   version: string;
   lang: Lang;
+  playStore: boolean;
   platform: PlatformInfo | null;
   browsers: BrowserInfo[];
   customBrowsers: CustomBrowser[];
@@ -116,6 +120,7 @@ const initialLang = loadSavedLang();
 const state: UIState = {
   version: "0.2.1",
   lang: initialLang,
+  playStore: false,
   platform: null,
   browsers: [],
   customBrowsers: [],
@@ -187,7 +192,7 @@ function setLang(lang: Lang) {
 }
 
 function showToast(text: string, isError = false) {
-  state.toast = { text, isError };
+  state.toast = { text: isError ? localizeError(text, state.lang) : text, isError };
   render();
   if (toastTimer !== null) {
     window.clearTimeout(toastTimer);
@@ -496,11 +501,20 @@ async function handleExportJson() {
   const m = t();
   try {
     const json = await exportData();
+    const now = new Date();
+    const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+      .map((n) => String(n).padStart(2, "0"))
+      .join("-");
+    const fileName = `sitedock-backup-${day}.json`;
+    if (state.platform?.isMobile) {
+      if (await saveExportFile(fileName, json)) showToast(m.toastExported);
+      return;
+    }
     const blob = new Blob([json], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `sitedock-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = fileName;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -1157,11 +1171,11 @@ function render() {
             id="search-input"
             class="search-input"
             type="search"
-            placeholder="${escapeHtml(m.searchPlaceholder)}"
+            placeholder="${escapeHtml(state.platform?.isMobile ? m.searchPlaceholder.replace(" (Ctrl+K)", "") : m.searchPlaceholder)}"
             value="${escapeHtml(state.search)}"
           />
           <button id="btn-catalog" class="btn btn-ghost btn-sm">${escapeHtml(m.catalogBtn)}</button>
-          <button id="btn-sync" class="btn btn-ghost btn-sm">${escapeHtml(m.syncBtn)}</button>
+          <button id="btn-sync" class="btn btn-ghost btn-sm">${escapeHtml(state.platform?.isMobile ? m.syncBtn.replace(" / QR", "") : m.syncBtn)}</button>
           <button id="btn-new" class="btn btn-primary btn-sm">${escapeHtml(m.newWebApp)}</button>
         </div>
       </header>
@@ -1247,7 +1261,7 @@ function render() {
                           ? "drag-over"
                           : "";
                     return `
-                  <article class="card ${dragClass}" data-id="${escapeHtml(app.id)}" draggable="true">
+                  <article class="card ${dragClass}" data-id="${escapeHtml(app.id)}" draggable="${state.platform?.isMobile ? "false" : "true"}">
                     <div class="card-head">
                       <div class="app-icon">
                         ${
@@ -1317,17 +1331,21 @@ function render() {
       <footer class="app-footer">
         <div class="footer-left">
           <span class="footer-version">SiteDock v${escapeHtml(state.version)} · <span class="bykyo-tag">bykyo<span class="dot">.</span></span></span>
-          <span class="footer-shortcuts">${escapeHtml(m.shortcutHint)}</span>
+          ${state.platform?.isMobile ? "" : `<span class="footer-shortcuts">${escapeHtml(m.shortcutHint)}</span>`}
         </div>
         <div class="footer-links">
           <button id="btn-github-issues" class="btn btn-footer-gh btn-sm" type="button">
             <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
             <span>${escapeHtml(m.footerFeedback)}</span>
           </button>
-          <button id="btn-buy-coffee" class="btn btn-coffee btn-sm" type="button">
+          ${
+            state.playStore
+              ? `<button id="btn-privacy" class="btn btn-footer-gh btn-sm" type="button"><span>${escapeHtml(m.footerPrivacy)}</span></button>`
+              : `<button id="btn-buy-coffee" class="btn btn-coffee btn-sm" type="button">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
             <span>${escapeHtml(m.footerCoffee)}</span>
-          </button>
+          </button>`
+          }
         </div>
       </footer>
     </div>
@@ -1626,6 +1644,14 @@ function bindEvents() {
     }
   });
 
+  document.getElementById("btn-privacy")?.addEventListener("click", async () => {
+    try {
+      await openExternalUrl(PRIVACY_POLICY_URL);
+    } catch (err) {
+      showToast(m.toastOpenLinkFailed(String(err)), true);
+    }
+  });
+
   document.getElementById("btn-github-issues")?.addEventListener("click", async () => {
     try {
       await openExternalUrl(GITHUB_ISSUES_URL);
@@ -1637,6 +1663,13 @@ function bindEvents() {
 
 // Global keyboard shortcuts & URL drag-and-drop onto window
 function setupGlobalListeners() {
+  // Called by MainActivity.kt on Android back; returns true when a dialog was closed
+  (window as unknown as { __sitedockBack: () => boolean }).__sitedockBack = () => {
+    if (state.activeModal === "none") return false;
+    closeModal();
+    return true;
+  };
+
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && state.activeModal !== "none") {
       closeModal();
@@ -1711,6 +1744,8 @@ async function checkPendingShareIntent() {
 }
 
 async function bootstrap() {
+  state.playStore = await isPlayStoreBuild().catch(() => false);
+  if (state.playStore) state.lang = detectDeviceLang();
   document.documentElement.lang = state.lang;
   setupGlobalListeners();
   render();
@@ -1736,6 +1771,11 @@ async function bootstrap() {
   // Check for Android share intent & also re-check on window focus
   void checkPendingShareIntent();
   window.addEventListener("focus", () => void checkPendingShareIntent());
+  // Called by MainActivity.kt when a link is shared while the app is already running
+  (window as unknown as { __sitedockShare: () => void }).__sitedockShare = () => void checkPendingShareIntent();
+
+  // Google Play updates the Play build
+  if (state.playStore) return;
 
   // Non-blocking background update check
   checkForUpdates()

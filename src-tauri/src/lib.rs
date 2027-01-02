@@ -282,6 +282,36 @@ fn export_data(app_handle: AppHandle, state: State<'_, AppState>) -> Result<Stri
     serde_json::to_string_pretty(&bundle).map_err(|e| e.to_string())
 }
 
+/// Android only: writes the backup through the system file picker. Returns false if cancelled.
+#[tauri::command]
+async fn save_export_file(
+    #[allow(unused_variables)] app_handle: AppHandle,
+    #[allow(unused_variables)] file_name: String,
+    #[allow(unused_variables)] content: String,
+) -> Result<bool, String> {
+    #[cfg(target_os = "android")]
+    {
+        return android_bridge::save_text_file(&app_handle, &file_name, &content).await;
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        Err("Bu komut yalnızca Android'de desteklenir.".into())
+    }
+}
+
+/// True only for the Google Play build. That build has no update check and no donation link.
+#[tauri::command]
+fn is_play_store_build(#[allow(unused_variables)] app_handle: AppHandle) -> bool {
+    #[cfg(target_os = "android")]
+    {
+        return android_bridge::is_play_store(&app_handle).unwrap_or(false);
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        false
+    }
+}
+
 #[tauri::command]
 fn import_data(
     app_handle: AppHandle,
@@ -292,15 +322,13 @@ fn import_data(
         serde_json::from_str(&json).map_err(|e| format!("Geçersiz yedek JSON formatı: {e}"))?;
 
     #[cfg(target_os = "android")]
-    let default_browser = android_bridge::list_android_browsers(&app_handle)
-        .ok()
-        .and_then(|v| v.into_iter().next());
+    let platform_browsers = android_bridge::list_android_browsers(&app_handle).unwrap_or_default();
     #[cfg(not(target_os = "android"))]
-    let default_browser = state.service.list_browsers().into_iter().next();
+    let platform_browsers: Vec<BrowserInfo> = Vec::new();
 
     let res = state
         .service
-        .import_bundle(bundle, default_browser.as_ref())
+        .import_bundle(bundle, &platform_browsers)
         .map_err(|e| e.to_string())?;
 
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
@@ -432,6 +460,9 @@ async fn check_for_updates(
     state: State<'_, AppState>,
 ) -> Result<UpdateInfo, String> {
     let current = app_handle.package_info().version.to_string();
+    if is_play_store_build(app_handle.clone()) {
+        return Err("Play sürümü Google Play üzerinden güncellenir.".into());
+    }
     state
         .service
         .check_for_updates(&current)
@@ -648,6 +679,8 @@ pub fn run() {
             launch_app,
             launch_workspace,
             export_data,
+            save_export_file,
+            is_play_store_build,
             import_data,
             import_from_url,
             start_lan_sync,

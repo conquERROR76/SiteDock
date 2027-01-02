@@ -1,6 +1,7 @@
 package com.sitedock.app
 
 import android.app.Activity
+import androidx.activity.result.ActivityResult
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
@@ -10,6 +11,7 @@ import android.util.Base64
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
+import app.tauri.annotation.ActivityCallback
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
 import app.tauri.annotation.TauriPlugin
@@ -33,12 +35,63 @@ class PinShortcutArgs {
     var iconBase64: String? = null
 }
 
+@InvokeArg
+class SaveTextFileArgs {
+    var fileName: String = ""
+    var content: String = ""
+}
+
 @TauriPlugin
 class SiteDockPlugin(private val activity: Activity) : Plugin(activity) {
 
     companion object {
         @Volatile
         var pendingSharedUrl: String? = null
+    }
+
+    /** Tells the UI whether this is the Google Play build (different application id). */
+    @Command
+    fun getDistribution(invoke: Invoke) {
+        val ret = JSObject()
+        ret.put("playStore", activity.packageName == "com.bykyo.sitedock")
+        invoke.resolve(ret)
+    }
+
+    /** WebView cannot save blob downloads, so the backup is written through the system file picker. */
+    @Command
+    fun saveTextFile(invoke: Invoke) {
+        try {
+            val args = invoke.parseArgs(SaveTextFileArgs::class.java)
+            val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "application/json"
+                putExtra(Intent.EXTRA_TITLE, args.fileName)
+            }
+            startActivityForResult(invoke, intent, "saveTextFileResult")
+        } catch (e: Exception) {
+            invoke.reject("Dosya kaydedilemedi: ${e.message}")
+        }
+    }
+
+    @ActivityCallback
+    fun saveTextFileResult(invoke: Invoke, result: ActivityResult) {
+        val ret = JSObject()
+        val uri = result.data?.data
+        if (result.resultCode != Activity.RESULT_OK || uri == null) {
+            ret.put("saved", false)
+            invoke.resolve(ret)
+            return
+        }
+        try {
+            val args = invoke.parseArgs(SaveTextFileArgs::class.java)
+            val stream = activity.contentResolver.openOutputStream(uri, "wt")
+                ?: throw IllegalStateException("openOutputStream returned null")
+            stream.use { it.write(args.content.toByteArray(Charsets.UTF_8)) }
+            ret.put("saved", true)
+            invoke.resolve(ret)
+        } catch (e: Exception) {
+            invoke.reject("Dosya kaydedilemedi: ${e.message}")
+        }
     }
 
     @Command

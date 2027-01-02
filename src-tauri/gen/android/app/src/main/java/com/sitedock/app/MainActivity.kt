@@ -7,6 +7,7 @@ import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.view.View
 import android.webkit.WebView
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
@@ -15,6 +16,7 @@ import androidx.core.view.WindowInsetsCompat
 
 class MainActivity : TauriActivity() {
   private val brandBgColor = Color.parseColor("#0D0D0F")
+  private var webView: WebView? = null
 
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge(
@@ -28,13 +30,25 @@ class MainActivity : TauriActivity() {
 
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
+    this.webView = webView
     webView.setBackgroundColor(brandBgColor)
     requestContentInsets()
+
+    // Back closes the open dialog first. Otherwise the app goes to the background:
+    // finishing the activity tears the process down and logs a native crash.
+    onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+      override fun handleOnBackPressed() {
+        webView.evaluateJavascript("window.__sitedockBack ? window.__sitedockBack() : false") { handled ->
+          if (handled != "true") moveTaskToBack(true)
+        }
+      }
+    })
   }
 
   override fun onResume() {
     super.onResume()
     requestContentInsets()
+    checkSharedUrl()
   }
 
   override fun onConfigurationChanged(newConfig: Configuration) {
@@ -46,6 +60,14 @@ class MainActivity : TauriActivity() {
     super.onNewIntent(intent)
     setIntent(intent)
     handleShareIntent(intent)
+    checkSharedUrl()
+  }
+
+  // The page's own focus event is not reliable when the app returns from the background
+  private fun checkSharedUrl() {
+    if (SiteDockPlugin.pendingSharedUrl != null) {
+      webView?.evaluateJavascript("window.__sitedockShare && window.__sitedockShare()", null)
+    }
   }
 
   private fun applySafeWindowInsets() {

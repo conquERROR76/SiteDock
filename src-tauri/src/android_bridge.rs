@@ -49,6 +49,24 @@ struct PinResponse {
     pinned: bool,
 }
 
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct DistributionResponse {
+    play_store: bool,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SaveTextFilePayload<'a> {
+    file_name: &'a str,
+    content: &'a str,
+}
+
+#[derive(Debug, Deserialize)]
+struct SaveTextFileResponse {
+    saved: bool,
+}
+
 pub fn init_plugin<R: Runtime>() -> TauriPlugin<R> {
     PluginBuilder::new("sitedock-android")
         .setup(|app, api| {
@@ -134,6 +152,28 @@ pub fn pin_shortcut<R: Runtime>(app: &AppHandle<R>, web_app: &WebApp) -> Result<
         )
         .map_err(|e| format!("Ana ekrana sabitlenemedi: {e}"))?;
     Ok(resp.pinned)
+}
+
+pub fn is_play_store<R: Runtime>(app: &AppHandle<R>) -> Result<bool, String> {
+    let state = app.state::<AndroidPluginState<R>>();
+    let resp: DistributionResponse = state
+        .0
+        .run_mobile_plugin("getDistribution", ())
+        .map_err(|e| e.to_string())?;
+    Ok(resp.play_store)
+}
+
+pub async fn save_text_file<R: Runtime>(
+    app: &AppHandle<R>,
+    file_name: &str,
+    content: &str,
+) -> Result<bool, String> {
+    let handle = app.state::<AndroidPluginState<R>>().0.clone();
+    let resp: SaveTextFileResponse = handle
+        .run_mobile_plugin_async("saveTextFile", SaveTextFilePayload { file_name, content })
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(resp.saved)
 }
 
 pub fn take_shared_url<R: Runtime>(app: &AppHandle<R>) -> Result<Option<String>, String> {

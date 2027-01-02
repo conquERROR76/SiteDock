@@ -124,3 +124,11 @@ export async function pinAndroidShortcut(id: string): Promise<boolean> {
 export async function openExternalUrl(url: string): Promise<void> {
   return invoke<void>("open_external_url", { url });
 }
+
+export async function saveExportFile(fileName: string, content: string): Promise<boolean> {
+  return invoke<boolean>("save_export_file", { fileName, content });
+}
+
+export async function isPlayStoreBuild(): Promise<boolean> {
+  return invoke<boolean>("is_play_store_build");
+}

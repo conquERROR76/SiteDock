@@ -12,6 +12,17 @@ export function loadSavedLang(): Lang {
   return "tr";
 }
 
+/** Google Play build: follow the device language until the user picks one. */
+export function detectDeviceLang(): Lang {
+  try {
+    const saved = window.localStorage.getItem(STORAGE_KEY);
+    if (saved === "tr" || saved === "en") return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return navigator.language.toLowerCase().startsWith("tr") ? "tr" : "en";
+}
+
 export function saveLang(lang: Lang): void {
   try {
     window.localStorage.setItem(STORAGE_KEY, lang);
@@ -144,6 +155,7 @@ export interface Messages {
   // Footer & toasts
   footerFeedback: string;
   footerCoffee: string;
+  footerPrivacy: string;
   toastEnterUrlFirst: string;
   toastMetaFetched: string;
   toastMetaFetchFailed: (err: string) => string;
@@ -283,6 +295,7 @@ const TR: Messages = {
   shortcutHint: "Ctrl+N Yeni · Ctrl+K Ara · Kartları sürükleyerek sıralayın",
   footerFeedback: "Öneri / Geri Bildirim",
   footerCoffee: "Buy Me a Coffee",
+  footerPrivacy: "Gizlilik Politikası",
   toastEnterUrlFirst: "Önce bir site adresi (URL) girin.",
   toastMetaFetched: "Site bilgileri ve ikon adayları çekildi.",
   toastMetaFetchFailed: (err) => `İkon çekilemedi: ${err}`,
@@ -424,6 +437,7 @@ const EN: Messages = {
   shortcutHint: "Ctrl+N New · Ctrl+K Search · Drag cards to reorder",
   footerFeedback: "Suggestions / Feedback",
   footerCoffee: "Buy Me a Coffee",
+  footerPrivacy: "Privacy Policy",
   toastEnterUrlFirst: "Please enter a website URL first.",
   toastMetaFetched: "Site info and icon candidates fetched.",
   toastMetaFetchFailed: (err) => `Could not fetch icon: ${err}`,
@@ -449,4 +463,44 @@ const EN: Messages = {
 
 export function getMessages(lang: Lang): Messages {
   return lang === "en" ? EN : TR;
+}
+
+/** Native error texts are written in Turkish; shown in English when the UI is English. */
+const ERROR_EN: [string, string][] = [
+  ["URL boş olamaz", "URL cannot be empty"],
+  ["Uygulama adı boş olamaz", "App name cannot be empty"],
+  ["Tarayıcı adı ve yolu boş olamaz", "Browser name and path cannot be empty"],
+  ["Yalnızca http ve https desteklenir (gelen:", "Only http and https are supported (got:"],
+  ["Geçerli bir http:// veya https:// adresi girin.", "Enter a valid http:// or https:// address."],
+  ["Yalnızca http:// veya https:// adresleri açılabilir.", "Only http:// or https:// addresses can be opened."],
+  ["Geçersiz yedek JSON formatı", "Invalid backup JSON format"],
+  ["Geçersiz görsel boyutu", "Invalid image size"],
+  ["Geçersiz URL", "Invalid URL"],
+  ["Ağ hatası", "Network error"],
+  ["Dosya sistemi hatası", "File system error"],
+  ["Veri serileştirme hatası", "Data format error"],
+  ["Görsel işleme hatası", "Image processing error"],
+  ["Platform hatası", "Platform error"],
+  ["Kayıt bulunamadı", "Entry not found"],
+  ["Base64 çözülemedi", "Could not decode Base64"],
+  ["Bağlantı kurulamadı", "Could not connect"],
+  ["Sunucu hatası", "Server error"],
+  ["Veri okunamadı", "Could not read the data"],
+  ["Bağlantı açılamadı", "Could not open the link"],
+  ["Android tarayıcıları alınamadı", "Could not list Android browsers"],
+  ["Android tarayıcısı açılamadı", "Could not open the Android browser"],
+  ["Tarayıcı listesi alınamadı", "Could not list browsers"],
+  ["Tarayıcı açılamadı", "Could not open the browser"],
+  ["Paylaşılan URL alınamadı", "Could not read the shared URL"],
+  ["Kısayol sabitlenemedi", "Could not pin the shortcut"],
+  ["Ana ekrana sabitlenemedi", "Could not add to the home screen"],
+  ["Dosya kaydedilemedi", "Could not save the file"],
+  ["Dosya seçici açılamadı", "Could not open the file picker"],
+  ["Yerel aktarım sunucusu başlatılamadı", "Could not start the local transfer server"],
+  ["QR üretilemedi", "Could not create the QR code"],
+];
+
+export function localizeError(text: string, lang: Lang): string {
+  if (lang !== "en") return text;
+  return ERROR_EN.reduce((out, [tr, en]) => out.replace(tr, en), text);
 }

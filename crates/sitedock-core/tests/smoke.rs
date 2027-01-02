@@ -121,8 +121,73 @@ fn v02_cli_args_export_import_and_reorder() {
     // Export & Import
     let bundle = service.export_bundle("0.2.0").expect("export çalışmalı");
     assert_eq!(bundle.apps.len(), 2);
-    let res = service.import_bundle(bundle, None).expect("import çalışmalı");
+    let res = service.import_bundle(bundle, &[]).expect("import çalışmalı");
     assert_eq!(res.updated_apps, 2);
+
+    let _ = std::fs::remove_dir_all(&tmp);
+}
+
+#[test]
+fn import_keeps_browser_known_to_the_platform() {
+    use sitedock_core::models::{BrowserEngine, BrowserInfo, SaveWebAppRequest};
+
+    let tmp = std::env::temp_dir().join(format!("sitedock_import_test_{}", std::process::id()));
+    let service = SiteDockService::new(AppStore::new(tmp.clone()).expect("store"));
+    service
+        .save_app(SaveWebAppRequest {
+            id: None,
+            name: "Wikipedia".into(),
+            url: "wikipedia.org".into(),
+            browser_id: "org.mozilla.firefox".into(),
+            browser_name: "Firefox".into(),
+            browser_executable: "org.mozilla.firefox".into(),
+            browser_engine: BrowserEngine::Firefox,
+            isolated_profile: false,
+            create_desktop_shortcut: false,
+            create_start_menu_shortcut: false,
+            icon_data_url: None,
+            category: String::new(),
+            favorite: false,
+            browser_profile: None,
+            extra_args: None,
+            incognito: false,
+            start_maximized: false,
+            firefox_minimal_ui: false,
+            icon_bg_color: None,
+            icon_rounded: true,
+        })
+        .expect("save");
+    let bundle = service.export_bundle("0.2.1").expect("export");
+    let browser = |id: &str, name: &str, engine| BrowserInfo {
+        id: id.into(),
+        name: name.into(),
+        executable: id.into(),
+        engine,
+        supports_app_mode: false,
+        supports_isolated_profile: false,
+        is_custom: false,
+    };
+    let chrome = browser("com.android.chrome", "Chrome", BrowserEngine::Chromium);
+    let firefox = browser("org.mozilla.firefox", "Firefox", BrowserEngine::Firefox);
+
+    service.import_bundle(bundle.clone(), &[chrome.clone(), firefox]).expect("import");
+    assert_eq!(service.list_apps().unwrap()[0].browser_id, "org.mozilla.firefox");
+
+    service.import_bundle(bundle, &[chrome]).expect("import");
+    assert_eq!(service.list_apps().unwrap()[0].browser_id, "com.android.chrome");
+
+    // Restoring on an empty device keeps the order of the backup
+    let mut two = service.export_bundle("0.2.1").expect("export");
+    let mut second = two.apps[0].clone();
+    second.id = "second".into();
+    two.apps.push(second);
+    let ids: Vec<String> = two.apps.iter().map(|a| a.id.clone()).collect();
+    let other = std::env::temp_dir().join(format!("sitedock_restore_test_{}", std::process::id()));
+    let fresh = SiteDockService::new(AppStore::new(other.clone()).expect("store"));
+    fresh.import_bundle(two, &[]).expect("import");
+    let restored: Vec<String> = fresh.list_apps().unwrap().into_iter().map(|a| a.id).collect();
+    assert_eq!(restored, ids);
+    let _ = std::fs::remove_dir_all(&other);
 
     let _ = std::fs::remove_dir_all(&tmp);
 }

@@ -305,7 +305,7 @@ impl SiteDockService {
     pub fn import_bundle(
         &self,
         bundle: ExportBundle,
-        default_browser: Option<&BrowserInfo>,
+        platform_browsers: &[BrowserInfo],
     ) -> Result<ImportResult> {
         let mut imported_browsers = 0usize;
         for cb in bundle.custom_browsers {
@@ -315,11 +315,17 @@ impl SiteDockService {
         }
 
         let existing_apps = self.store.list()?;
-        let available_browsers = self.list_browsers();
+        // Android browsers come from the native plugin, the core cannot detect them itself
+        let available_browsers = if platform_browsers.is_empty() {
+            self.list_browsers()
+        } else {
+            platform_browsers.to_vec()
+        };
         let mut imported_apps = 0usize;
         let mut updated_apps = 0usize;
 
-        for mut incoming in bundle.apps {
+        // New entries are inserted at the top, so go backwards to keep the order of the backup
+        for mut incoming in bundle.apps.into_iter().rev() {
             let exists = existing_apps.iter().any(|a| a.id == incoming.id);
             // Remap browser if incoming executable doesn't exist on this platform (e.g. Windows -> Android)
             let browser_matches = available_browsers
@@ -327,7 +333,7 @@ impl SiteDockService {
                 .any(|b| b.executable.eq_ignore_ascii_case(&incoming.browser_executable));
 
             if !browser_matches {
-                if let Some(fallback) = default_browser.or_else(|| available_browsers.first()) {
+                if let Some(fallback) = available_browsers.first() {
                     incoming.browser_id = fallback.id.clone();
                     incoming.browser_name = fallback.name.clone();
                     incoming.browser_executable = fallback.executable.clone();
